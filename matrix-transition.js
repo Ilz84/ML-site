@@ -1,5 +1,5 @@
 (() => {
-  const DURATION = 4500; // 4.5 сек (в рамках 3-5 сек по ТЗ)
+  const DURATION = 2500; // 2.5 сек
   const chars = "ё@#$%^&*<>1234567890アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン";
   let overlay, canvas, ctx, cols, drops, animationId;
 
