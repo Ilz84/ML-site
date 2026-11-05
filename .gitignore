@@ -1,0 +1,22 @@
+# Python/uv артефакты (локальные проверки кода)
+__pycache__/
+.venv/
+*.py[cod]
+
+# ОС
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Редакторы
+.vscode/
+.idea/
+*.swp
+
+# Временные файлы
+*.log
+*.tmp
+~$*
+
+# Локальные правила проекта
+AGENTS.md
