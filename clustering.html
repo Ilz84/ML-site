@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Термин: Кластеризация</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="terminal-tag">[glossary] clustering</div>
+      <h1>Кластеризация</h1>
+      <p class="subtitle">Группировка объектов без готовых ответов.</p>
+      <nav class="main-nav">
+        <a class="nav-btn" data-transition="matrix" href="index.html">← Главная</a>
+      </nav>
+    </header>
+
+    <section class="content">
+      <h2>Кратко</h2>
+      <p>Кластеризация — это поиск групп в данных без меток: модель сама решает, какие объекты похожи и объединяет их в кластеры. Пример: сегментация клиентов по поведению, когда заранее неизвестно, сколько и каких сегментов есть.</p>
+
+      <div class="columns">
+        <div class="block">
+          <h2>Именования (RU / EN)</h2>
+          <ul>
+            <li>Кластеризация / Кластерный анализ</li>
+            <li>Автоматическая группировка</li>
+            <li>Clustering</li>
+            <li>Segmentation / Unsupervised grouping</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h2>Где применяется</h2>
+          <ul>
+            <li><a data-transition="matrix" href="unsupervised.html">Обучение без учителя</a> — основной столп</li>
+            <li><a data-transition="matrix" href="semisupervised.html">Semi-supervised</a> — группировка помогает разметке</li>
+            <li><a data-transition="matrix" href="colearning.html">Co-learning</a> — общая структура в разных видах данных</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Ключевые мысли</h2>
+      <ul>
+        <li>Популярные методы: K-means, DBSCAN, иерархическая кластеризация.</li>
+        <li>Число кластеров часто неизвестно — подбирается экспериментами.</li>
+        <li>Результат зависит от меры похожести и масштабирования признаков.</li>
+        <li>Кластеры нужно интерпретировать с экспертом: «средний» кластер может не иметь смысла.</li>
+      </ul>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="dimensionality-reduction.html">Снижение размерности</a>
+          <a class="nav-btn" data-transition="matrix" href="features.html">Признаки</a>
+          <a class="nav-btn" data-transition="matrix" href="labeling.html">Разметка данных</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="matrix-transition.js"></script>
+</body>
+</html>

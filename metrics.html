@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Термин: Метрики качества</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="terminal-tag">[glossary] evaluation-metrics</div>
+      <h1>Метрики качества</h1>
+      <p class="subtitle">Чем измеряем «насколько модель ошибается».</p>
+      <nav class="main-nav">
+        <a class="nav-btn" data-transition="matrix" href="index.html">← Главная</a>
+      </nav>
+    </header>
+
+    <section class="content">
+      <h2>Кратко</h2>
+      <p>Метрика качества — это способ измерить, насколько хорошо модель решает задачу: accuracy, precision, recall, F1, ROC-AUC для классификации; MAE, RMSE, R² для регрессии. Выбор метрики равен выбору определения «хорошо» — без него постановка задачи неполна.</p>
+
+      <div class="columns">
+        <div class="block">
+          <h2>Именования (RU / EN)</h2>
+          <ul>
+            <li>Метрики качества / Метрики оценки</li>
+            <li>Показатели качества модели</li>
+            <li>Evaluation metrics / Quality metrics</li>
+            <li>Performance measures</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h2>Где применяется</h2>
+          <ul>
+            <li><a data-transition="matrix" href="supervised.html">Обучение с учителем</a> — обязательный шаг</li>
+            <li><a data-transition="matrix" href="ensemble.html">Ансамбль</a> — проверка пользы комбинации</li>
+            <li><a data-transition="matrix" href="reinforcement.html">Обучение с подкреплением</a> — метрика награды</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Ключевые мысли</h2>
+      <ul>
+        <li>Accuracy лжёт при дисбалансе классов: 99% «не спам» ловится константным ответом.</li>
+        <li>Precision — «насколько верить положительному ответу», recall — «сколько positives поймали».</li>
+        <li>Бизнес-метрика ≠ ML-метрика: свяжите их явно (цена ошибки в деньгах).</li>
+        <li>Метрика считается на valid/test, но никогда — на train.</li>
+      </ul>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="train-test-split.html">Разделение данных</a>
+          <a class="nav-btn" data-transition="matrix" href="classification.html">Классификация</a>
+          <a class="nav-btn" data-transition="matrix" href="loss-function.html">Функция потерь</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="matrix-transition.js"></script>
+</body>
+</html>

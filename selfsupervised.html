@@ -27,26 +27,44 @@
         <li>Representation pretraining</li>
       </ul>
 
-      <h2>Сценарии</h2>
+      <h2>Популярные сценарии</h2>
       <ul>
         <li>Предобучение языковых моделей</li>
         <li>Контрастивное обучение изображений</li>
         <li>Аудио/видео представления</li>
       </ul>
 
-      <h2>Плюсы / Минусы</h2>
+      <h2>Плюсы</h2>
       <ul>
-        <li><b>Плюсы:</b> масштабируется на огромные unlabeled-корпуса.</li>
-        <li><b>Минусы:</b> сложный дизайн pretext-задач и вычислительная цена.</li>
+        <li>Масштабируется на огромные unlabeled-корпуса</li>
+        <li>Представления переиспользуются в десятках задач</li>
+        <li>Фундамент современных LLM и CV-моделей</li>
       </ul>
 
-      <h2>Пошагово</h2>
+      <h2>Минусы</h2>
+      <ul>
+        <li>Сложный дизайн pretext-задач</li>
+        <li>Вычислительно дорогой</li>
+        <li>Качество представлений не всегда переносится на узкие задачи</li>
+      </ul>
+
+      <h2>Как работает пошагово</h2>
       <ol>
         <li>Сформировать pretext objective</li>
         <li>Предобучить энкодер</li>
         <li>Оценить качество представлений</li>
         <li>Дообучить на целевой задаче</li>
       </ol>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="labeling.html">Разметка данных</a>
+          <a class="nav-btn" data-transition="matrix" href="model.html">Модель и параметры</a>
+          <a class="nav-btn" data-transition="matrix" href="loss-function.html">Функция потерь</a>
+          <a class="nav-btn" data-transition="matrix" href="finetuning.html">Fine-tuning</a>
+        </div>
+      </div>
     </section>
   </div>
   <script src="matrix-transition.js"></script>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Термин: Регрессия</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="terminal-tag">[glossary] regression</div>
+      <h1>Регрессия</h1>
+      <p class="subtitle">Задача предсказания непрерывного числа.</p>
+      <nav class="main-nav">
+        <a class="nav-btn" data-transition="matrix" href="index.html">← Главная</a>
+      </nav>
+    </header>
+
+    <section class="content">
+      <h2>Кратко</h2>
+      <p>Регрессия — это задача, где модель предсказывает число: цену квартиры, спрос на товар, температуру завтра. В отличие от классификации, ответ не категория, а величина на непрерывной шкале.</p>
+
+      <div class="columns">
+        <div class="block">
+          <h2>Именования (RU / EN)</h2>
+          <ul>
+            <li>Регрессия / Регрессионный анализ</li>
+            <li>Задача предсказания числа (величины)</li>
+            <li>Regression</li>
+            <li>Curve fitting / Value estimation</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h2>Где применяется</h2>
+          <ul>
+            <li><a data-transition="matrix" href="supervised.html">Обучение с учителем</a> — основной столп</li>
+            <li><a data-transition="matrix" href="ensemble.html">Ансамбль</a> — бустинги регрессоров</li>
+            <li><a data-transition="matrix" href="finetuning.html">Fine-tuning</a> — головы регрессии в нейросетях</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Ключевые мысли</h2>
+      <ul>
+        <li>Линейная регрессия — базлайн, с которого начинается почти любая задача.</li>
+        <li>Типичные метрики: MAE, RMSE, R² — выбор зависит от цены больших ошибок.</li>
+        <li>Выбросы сильно искажают обучение — фильтруйте их на этапе подготовки.</li>
+        <li>Прогноз по временному ряду — регрессия с особыми правилами валидации.</li>
+      </ul>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="classification.html">Классификация</a>
+          <a class="nav-btn" data-transition="matrix" href="metrics.html">Метрики качества</a>
+          <a class="nav-btn" data-transition="matrix" href="loss-function.html">Функция потерь</a>
+          <a class="nav-btn" data-transition="matrix" href="data-drift.html">Дрейф данных</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="matrix-transition.js"></script>
+</body>
+</html>

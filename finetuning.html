@@ -27,20 +27,28 @@
         <li>Domain adaptation (частично пересекается)</li>
       </ul>
 
-      <h2>Сценарии</h2>
+      <h2>Популярные сценарии</h2>
       <ul>
         <li>LLM под корпоративную терминологию</li>
         <li>CV-модель под новый класс объектов</li>
         <li>NLP для узкоспециализированных текстов</li>
       </ul>
 
-      <h2>Плюсы / Минусы</h2>
+      <h2>Плюсы</h2>
       <ul>
-        <li><b>Плюсы:</b> быстро, экономно, высокий старт.</li>
-        <li><b>Минусы:</b> катастрофическое забывание, риск overfit на малых данных.</li>
+        <li>Быстро, экономно, высокий старт качества</li>
+        <li>Работает на малых данных</li>
+        <li>Наследует знания огромных предобученных корпусов</li>
       </ul>
 
-      <h2>Пошагово</h2>
+      <h2>Минусы</h2>
+      <ul>
+        <li>Катастрофическое забывание прежних навыков</li>
+        <li>Риск overfit на малых данных</li>
+        <li>Зависимость от качества базовой модели</li>
+      </ul>
+
+      <h2>Как работает пошагово</h2>
       <ol>
         <li>Выбрать базовую pre-trained модель</li>
         <li>Подготовить целевые данные</li>
@@ -48,6 +56,16 @@
         <li>Обучить с малым learning rate</li>
         <li>Оценить и провести safety/quality checks</li>
       </ol>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="model.html">Модель и параметры</a>
+          <a class="nav-btn" data-transition="matrix" href="hyperparameters.html">Гиперпараметры</a>
+          <a class="nav-btn" data-transition="matrix" href="overfitting.html">Переобучение</a>
+          <a class="nav-btn" data-transition="matrix" href="train-test-split.html">Разделение данных</a>
+        </div>
+      </div>
     </section>
   </div>
   <script src="matrix-transition.js"></script>

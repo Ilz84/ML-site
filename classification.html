@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Термин: Классификация</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="terminal-tag">[glossary] classification</div>
+      <h1>Классификация</h1>
+      <p class="subtitle">Задача предсказания категории объекта.</p>
+      <nav class="main-nav">
+        <a class="nav-btn" data-transition="matrix" href="index.html">← Главная</a>
+      </nav>
+    </header>
+
+    <section class="content">
+      <h2>Кратко</h2>
+      <p>Классификация — это задача, где модель должна отнести объект к одной из заранее известных категорий: спам или не спам, болезнь или здоровье, кошка или собака. Модель смотрит на признаки объекта и выдаёт категорию (часто вместе с вероятностью).</p>
+
+      <div class="columns">
+        <div class="block">
+          <h2>Именования (RU / EN)</h2>
+          <ul>
+            <li>Классификация / Классифицирование</li>
+            <li>Задача распознавания категорий</li>
+            <li>Classification</li>
+            <li>Class prediction / Categorization</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h2>Где применяется</h2>
+          <ul>
+            <li><a data-transition="matrix" href="supervised.html">Обучение с учителем</a> — основной столп</li>
+            <li><a data-transition="matrix" href="ensemble.html">Ансамбль</a> — бустинги классификаторов</li>
+            <li><a data-transition="matrix" href="finetuning.html">Fine-tuning</a> — донастройка под классификацию</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Ключевые мысли</h2>
+      <ul>
+        <li>Виды: бинарная (2 класса), многоклассовая (1 из N), multilabel (несколько меток сразу).</li>
+        <li>Дисбаланс классов — главная ловушка: accuracy обманывает, смотрите precision/recall.</li>
+        <li>Модель часто выдаёт вероятность, а не готовый ответ — порог решения настраивается.</li>
+        <li>Ошибка классификации «стоит» по-разному: пропущенный фрод дороже ложной тревоги.</li>
+      </ul>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="regression.html">Регрессия</a>
+          <a class="nav-btn" data-transition="matrix" href="metrics.html">Метрики качества</a>
+          <a class="nav-btn" data-transition="matrix" href="labeling.html">Разметка данных</a>
+          <a class="nav-btn" data-transition="matrix" href="loss-function.html">Функция потерь</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="matrix-transition.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Термин: Гиперпараметры</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="terminal-tag">[glossary] hyperparameters</div>
+      <h1>Гиперпараметры</h1>
+      <p class="subtitle">Ручки, которые крутит человек, а не модель.</p>
+      <nav class="main-nav">
+        <a class="nav-btn" data-transition="matrix" href="index.html">← Главная</a>
+      </nav>
+    </header>
+
+    <section class="content">
+      <h2>Кратко</h2>
+      <p>Гиперпараметры — это настройки обучения, задаваемые до его старта: скорость обучения (learning rate), глубина деревьев, сила регуляризации, число соседей в kNN. В отличие от параметров модели, они не выучиваются из данных, а подбираются экспериментами.</p>
+
+      <div class="columns">
+        <div class="block">
+          <h2>Именования (RU / EN)</h2>
+          <ul>
+            <li>Гиперпараметры / Настройки обучения</li>
+            <li>Параметры алгоритма (внешние)</li>
+            <li>Hyperparameters</li>
+            <li>Grid search / Random search / Tuning</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h2>Где применяется</h2>
+          <ul>
+            <li><a data-transition="matrix" href="supervised.html">Обучение с учителем</a> — тюнинг моделей</li>
+            <li><a data-transition="matrix" href="ensemble.html">Ансамбль</a> — настройка числа и силы моделей</li>
+            <li><a data-transition="matrix" href="finetuning.html">Fine-tuning</a> — learning rate и число эпох</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Ключевые мысли</h2>
+      <ul>
+        <li>Learning rate — самый чувствительный гиперпараметр нейросетей.</li>
+        <li>Подбор идёт по valid-выборке; test остаётся чистым до финала.</li>
+        <li>Гиперпараметры, подобранные под valid, тоже переобучаются — потому и нужен test.</li>
+        <li>Автоматизация: grid search, random search, Bayesian optimization.</li>
+      </ul>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="train-test-split.html">Разделение данных</a>
+          <a class="nav-btn" data-transition="matrix" href="model.html">Модель и параметры</a>
+          <a class="nav-btn" data-transition="matrix" href="overfitting.html">Переобучение</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="matrix-transition.js"></script>
+</body>
+</html>

@@ -27,26 +27,43 @@
         <li>Model aggregation</li>
       </ul>
 
-      <h2>Сценарии</h2>
+      <h2>Популярные сценарии</h2>
       <ul>
         <li>Gradient Boosting для табличных данных</li>
         <li>Random Forest в классификации</li>
         <li>Stacking в соревновательном ML</li>
       </ul>
 
-      <h2>Плюсы / Минусы</h2>
+      <h2>Плюсы</h2>
       <ul>
-        <li><b>Плюсы:</b> рост качества и стабильности.</li>
-        <li><b>Минусы:</b> тяжелее интерпретировать и обслуживать.</li>
+        <li>Рост качества и стабильности предсказаний</li>
+        <li>Снижение variance и/или bias</li>
+        <li>Слабые ошибки одной модели компенсируются другими</li>
       </ul>
 
-      <h2>Пошагово</h2>
+      <h2>Минусы</h2>
+      <ul>
+        <li>Тяжелее интерпретировать и обслуживать</li>
+        <li>Выше стоимость обучения и инференса</li>
+        <li>Прирост исчезает, если модели повторяют ошибки друг друга</li>
+      </ul>
+
+      <h2>Как работает пошагово</h2>
       <ol>
         <li>Подобрать разнообразные базовые модели</li>
         <li>Обучить их независимо/последовательно</li>
         <li>Объединить (vote/average/stack)</li>
         <li>Оценить прирост по метрикам и latency</li>
       </ol>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="metrics.html">Метрики качества</a>
+          <a class="nav-btn" data-transition="matrix" href="hyperparameters.html">Гиперпараметры</a>
+          <a class="nav-btn" data-transition="matrix" href="train-test-split.html">Разделение данных</a>
+        </div>
+      </div>
     </section>
   </div>
   <script src="matrix-transition.js"></script>

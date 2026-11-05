@@ -27,20 +27,28 @@
         <li>Learning with few labels</li>
       </ul>
 
-      <h2>Сценарии</h2>
+      <h2>Популярные сценарии</h2>
       <ul>
         <li>Классификация изображений при дефиците разметки</li>
         <li>NLP-задачи в узкой предметной области</li>
         <li>Био/мед-данные, где разметка дорогая</li>
       </ul>
 
-      <h2>Плюсы / Минусы</h2>
+      <h2>Плюсы</h2>
       <ul>
-        <li><b>Плюсы:</b> лучше, чем только на малом labeled-наборе.</li>
-        <li><b>Минусы:</b> риск накопления ошибок в псевдометках.</li>
+        <li>Лучше, чем только на малом labeled-наборе</li>
+        <li>Использует дешёвые неразмеченные данные</li>
+        <li>Экономит бюджет разметки</li>
       </ul>
 
-      <h2>Пошагово</h2>
+      <h2>Минусы</h2>
+      <ul>
+        <li>Риск накопления ошибок в псевдометках</li>
+        <li>Сложный цикл обучения и его контроль</li>
+        <li>Требует уверенной модели-разметчика</li>
+      </ul>
+
+      <h2>Как работает пошагово</h2>
       <ol>
         <li>Обучить базовую модель на labeled-части</li>
         <li>Сгенерировать псевдометки для unlabeled</li>
@@ -48,6 +56,15 @@
         <li>Дообучить на объединённом наборе</li>
         <li>Итеративно повторять цикл</li>
       </ol>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="labeling.html">Разметка данных</a>
+          <a class="nav-btn" data-transition="matrix" href="classification.html">Классификация</a>
+          <a class="nav-btn" data-transition="matrix" href="clustering.html">Кластеризация</a>
+        </div>
+      </div>
     </section>
   </div>
   <script src="matrix-transition.js"></script>

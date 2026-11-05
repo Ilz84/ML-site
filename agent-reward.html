@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Термин: Агент, среда, награда</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="terminal-tag">[glossary] agent-environment-reward</div>
+      <h1>Агент, среда, награда</h1>
+      <p class="subtitle">Тройка, на которой держится обучение с подкреплением.</p>
+      <nav class="main-nav">
+        <a class="nav-btn" data-transition="matrix" href="index.html">← Главная</a>
+      </nav>
+    </header>
+
+    <section class="content">
+      <h2>Кратко</h2>
+      <p>Агент — тот, кто принимает решения (модель). Среда — мир, в котором он действует, и который отвечает на действия. Награда — числовой сигнал «хорошо/плохо» от среды. Цель агента — стратегия (policy), максимизирующая суммарную награду в долгосрочной перспективе.</p>
+
+      <div class="columns">
+        <div class="block">
+          <h2>Именования (RU / EN)</h2>
+          <ul>
+            <li>Агент / Среда / Награда</li>
+            <li>Стратегия / Политика поведения</li>
+            <li>Agent / Environment / Reward</li>
+            <li>Policy / Action / State</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h2>Где применяется</h2>
+          <ul>
+            <li><a data-transition="matrix" href="reinforcement.html">Обучение с подкреплением</a> — основной столп</li>
+            <li><a data-transition="matrix" href="finetuning.html">Fine-tuning</a> — RLHF в больших моделях</li>
+            <li><a data-transition="matrix" href="generalization.html">Обобщение</a> — агент в новых состояниях</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Ключевые мысли</h2>
+      <ul>
+        <li>Нет правильных ответов — есть только сигнал награды после действий.</li>
+        <li>Баланс exploration/exploitation: пробовать новое vs использовать известное.</li>
+        <li>Плохо спроектированная награда порождает «читерство» агента (reward hacking).</li>
+        <li>Обучение идёт на симуляциях: реальная среда — слишком дорого для ошибок.</li>
+      </ul>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="generalization.html">Обобщение</a>
+          <a class="nav-btn" data-transition="matrix" href="model.html">Модель и параметры</a>
+          <a class="nav-btn" data-transition="matrix" href="metrics.html">Метрики качества</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="matrix-transition.js"></script>
+</body>
+</html>

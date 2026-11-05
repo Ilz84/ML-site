@@ -12,74 +12,158 @@
       <div class="terminal-tag">[root@zen-ml ~]$ init --mode-matrix</div>
       <h1>Познать дзен ML</h1>
       <p class="subtitle">В машинном обучении на самом деле не так много «несущих стен».</p>
-	  <h2>Всё остальное — надстройки, которые стоят на одной карте.</h2>
-	  <div class="terminal-tag">В классическом программировании человек пишет правила, а машина применяет их к данным. В машинном обучении — наоборот: мы даём машине данные и примеры ответов (или хотя бы просто данные), а она сама находит правила.
-      <div class="terminal-tag">Формально всегда одна и та же формула:
-      <div class="terminal-tag">Есть данные. Есть модель (набор настраиваемых параметров). Есть способ измерить, насколько модель ошибается. Имеем процесс подгонки параметров, который уменьшает ошибку.
-Все ветки ML различаются лишь тем, какие данные есть и что мы хотим получить. Это ключ ко всей навигации.</div>
+      <h2>Всё остальное — надстройки, которые стоят на одной карте.</h2>
+      <div class="terminal-tag">В классическом программировании человек пишет правила, а машина применяет их к данным. В машинном обучении — наоборот: мы даём машине данные и примеры ответов (или хотя бы просто данные), а она сама находит правила.</div>
+      <div class="terminal-tag">Формально всегда одна и та же формула:</div>
+      <div class="terminal-tag">Есть данные. Есть модель (набор настраиваемых параметров). Есть способ измерить, насколько модель ошибается. Имеем процесс подгонки параметров, который уменьшает ошибку. Все ветки ML различаются лишь тем, какие данные есть и что мы хотим получить. Это ключ ко всей навигации.</div>
       <p class="subtitle">Идея «данные → модель → ошибка → подгонка» — это двигатель, у которого не бывает другой конструкции. Меняются детали, не архитектура смысла.</p>
       <h2>Смысл всего процесса — обобщение: модель должна работать на данных, которых никогда не видела.</h2>
-	  <h2>9 столпов машинного обучения — вход через цифровой монастырь.</h2>
     </header>
 
-    <main class="grid">
-      <a class="card-link" data-transition="matrix" href="supervised.html">
-        <svg class="icon" viewBox="0 0 64 64"><circle cx="20" cy="22" r="8" fill="#7bffb6"/><circle cx="43" cy="18" r="6" fill="#44e88a"/><path d="M12 48l10-12 10 8 18-22" stroke="#baffd6" stroke-width="4" fill="none"/></svg>
-        <h3 class="card-title">1. Обучение с учителем</h3>
-        <p class="card-desc">Разметка + предсказание: классификация и регрессия.</p>
-      </a>
+    <main>
+      <section class="wizard" id="wizard" aria-label="Алгоритм постановки задачи ML">
+        <div class="wizard-head">
+          <h2 class="wizard-title">Алгоритм постановки задачи ML</h2>
+          <div class="wizard-progress" id="wizard-progress">шаг 1 / 3</div>
+        </div>
+        <div class="wizard-path" id="wizard-path"></div>
+        <p class="wizard-question" id="wizard-question"></p>
+        <div class="wizard-choices" id="wizard-choices"></div>
+        <div class="wizard-actions" id="wizard-actions" hidden></div>
+        <div class="wizard-result" id="wizard-result" hidden></div>
+      </section>
 
-      <a class="card-link" data-transition="matrix" href="unsupervised.html">
-        <svg class="icon" viewBox="0 0 64 64"><circle cx="18" cy="20" r="7" fill="#74ffc0"/><circle cx="30" cy="34" r="7" fill="#47ea95"/><circle cx="45" cy="20" r="7" fill="#8fffce"/><circle cx="45" cy="44" r="7" fill="#39d97f"/></svg>
-        <h3 class="card-title">2. Обучение без учителя</h3>
-        <p class="card-desc">Структура в данных без меток: кластеры и факторы.</p>
-      </a>
+      <section>
+        <h2>8 столпов машинного обучения</h2>
+        <p class="subtitle">Развилка: с любой страницы сайта можно вернуться сюда и уйти в любой столп.</p>
+        <div class="grid">
+          <a class="card-link" data-transition="matrix" href="supervised.html">
+            <svg class="icon" viewBox="0 0 64 64"><circle cx="20" cy="22" r="8" fill="#7bffb6"/><circle cx="43" cy="18" r="6" fill="#44e88a"/><path d="M12 48l10-12 10 8 18-22" stroke="#baffd6" stroke-width="4" fill="none"/></svg>
+            <h3 class="card-title">1. Обучение с учителем</h3>
+            <p class="card-desc">Разметка + предсказание: классификация и регрессия.</p>
+          </a>
 
-      <a class="card-link" data-transition="matrix" href="reinforcement.html">
-        <svg class="icon" viewBox="0 0 64 64"><path d="M8 50h48" stroke="#68ffac" stroke-width="4"/><path d="M14 44l12-24 10 12 14-18" stroke="#c2ffdd" stroke-width="4" fill="none"/></svg>
-        <h3 class="card-title">3. Обучение с подкреплением</h3>
-        <p class="card-desc">Агент, среда, награда, стратегия.</p>
-      </a>
+          <a class="card-link" data-transition="matrix" href="unsupervised.html">
+            <svg class="icon" viewBox="0 0 64 64"><circle cx="18" cy="20" r="7" fill="#74ffc0"/><circle cx="30" cy="34" r="7" fill="#47ea95"/><circle cx="45" cy="20" r="7" fill="#8fffce"/><circle cx="45" cy="44" r="7" fill="#39d97f"/></svg>
+            <h3 class="card-title">2. Обучение без учителя</h3>
+            <p class="card-desc">Структура в данных без меток: кластеры и факторы.</p>
+          </a>
 
-      <a class="card-link" data-transition="matrix" href="semisupervised.html">
-        <svg class="icon" viewBox="0 0 64 64"><rect x="8" y="10" width="20" height="20" rx="4" fill="#7affbb"/><rect x="36" y="10" width="20" height="20" rx="4" fill="#1a9f5a"/><rect x="22" y="36" width="20" height="20" rx="4" fill="#56f3a1"/></svg>
-        <h3 class="card-title">4. Semi-supervised</h3>
-        <p class="card-desc">Немного меток, много немеченых данных.</p>
-      </a>
+          <a class="card-link" data-transition="matrix" href="reinforcement.html">
+            <svg class="icon" viewBox="0 0 64 64"><path d="M8 50h48" stroke="#68ffac" stroke-width="4"/><path d="M14 44l12-24 10 12 14-18" stroke="#c2ffdd" stroke-width="4" fill="none"/></svg>
+            <h3 class="card-title">3. Обучение с подкреплением</h3>
+            <p class="card-desc">Агент, среда, награда, стратегия.</p>
+          </a>
 
-      <a class="card-link" data-transition="matrix" href="selfsupervised.html">
-        <svg class="icon" viewBox="0 0 64 64"><path d="M32 8v48M8 32h48" stroke="#7dfebe" stroke-width="4"/><circle cx="32" cy="32" r="8" fill="#29bf72"/></svg>
-        <h3 class="card-title">5. Self-supervised</h3>
-        <p class="card-desc">Псевдометки создаются из самих данных.</p>
-      </a>
+          <a class="card-link" data-transition="matrix" href="semisupervised.html">
+            <svg class="icon" viewBox="0 0 64 64"><rect x="8" y="10" width="20" height="20" rx="4" fill="#7affbb"/><rect x="36" y="10" width="20" height="20" rx="4" fill="#1a9f5a"/><rect x="22" y="36" width="20" height="20" rx="4" fill="#56f3a1"/></svg>
+            <h3 class="card-title">4. Semi-supervised</h3>
+            <p class="card-desc">Немного меток, много немеченых данных.</p>
+          </a>
 
-      <a class="card-link" data-transition="matrix" href="colearning.html">
-        <svg class="icon" viewBox="0 0 64 64"><circle cx="22" cy="32" r="12" fill="#53f2a1"/><circle cx="42" cy="32" r="12" fill="#1ea463"/><path d="M18 32h28" stroke="#c8ffe2" stroke-width="3"/></svg>
-        <h3 class="card-title">6. Co-learning</h3>
-        <p class="card-desc">Модели или представления учатся совместно.</p>
-      </a>
+          <a class="card-link" data-transition="matrix" href="selfsupervised.html">
+            <svg class="icon" viewBox="0 0 64 64"><path d="M32 8v48M8 32h48" stroke="#7dfebe" stroke-width="4"/><circle cx="32" cy="32" r="8" fill="#29bf72"/></svg>
+            <h3 class="card-title">5. Self-supervised</h3>
+            <p class="card-desc">Псевдометки создаются из самих данных.</p>
+          </a>
 
-      <a class="card-link" data-transition="matrix" href="ensemble.html">
-        <svg class="icon" viewBox="0 0 64 64"><rect x="8" y="14" width="12" height="36" fill="#4ce796"/><rect x="26" y="8" width="12" height="42" fill="#86ffc3"/><rect x="44" y="20" width="12" height="30" fill="#2bc173"/></svg>
-        <h3 class="card-title">7. Ансамбль</h3>
-        <p class="card-desc">Сила многих моделей против слабостей одной.</p>
-      </a>
+          <a class="card-link" data-transition="matrix" href="colearning.html">
+            <svg class="icon" viewBox="0 0 64 64"><circle cx="22" cy="32" r="12" fill="#53f2a1"/><circle cx="42" cy="32" r="12" fill="#1ea463"/><path d="M18 32h28" stroke="#c8ffe2" stroke-width="3"/></svg>
+            <h3 class="card-title">6. Co-learning</h3>
+            <p class="card-desc">Модели или представления учатся совместно.</p>
+          </a>
 
-      <a class="card-link" data-transition="matrix" href="finetuning.html">
-        <svg class="icon" viewBox="0 0 64 64"><path d="M10 46l18-18 8 8 18-18" stroke="#a8ffd2" stroke-width="4" fill="none"/><circle cx="28" cy="28" r="5" fill="#51ef9f"/></svg>
-        <h3 class="card-title">8. Fine-tuning</h3>
-        <p class="card-desc">Тонкая донастройка предобученной модели.</p>
-      </a>
+          <a class="card-link" data-transition="matrix" href="ensemble.html">
+            <svg class="icon" viewBox="0 0 64 64"><rect x="8" y="14" width="12" height="36" fill="#4ce796"/><rect x="26" y="8" width="12" height="42" fill="#86ffc3"/><rect x="44" y="20" width="12" height="30" fill="#2bc173"/></svg>
+            <h3 class="card-title">7. Ансамбль</h3>
+            <p class="card-desc">Сила многих моделей против слабостей одной.</p>
+          </a>
 
-      <a class="card-link" data-transition="matrix" href="supervised.html">
-        <svg class="icon" viewBox="0 0 64 64"><polygon points="32,8 56,24 56,40 32,56 8,40 8,24" fill="#1f8d56"/><path d="M20 34l8 8 16-16" stroke="#d9ffe9" stroke-width="4" fill="none"/></svg>
-        <h3 class="card-title">9. Вход в практику</h3>
-        <p class="card-desc">Начни с supervised и пройди путь по всем столпам.</p>
-      </a>
+          <a class="card-link" data-transition="matrix" href="finetuning.html">
+            <svg class="icon" viewBox="0 0 64 64"><path d="M10 46l18-18 8 8 18-18" stroke="#a8ffd2" stroke-width="4" fill="none"/><circle cx="28" cy="28" r="5" fill="#51ef9f"/></svg>
+            <h3 class="card-title">8. Fine-tuning</h3>
+            <p class="card-desc">Тонкая донастройка предобученной модели.</p>
+          </a>
+
+          <a class="card-link" href="#wizard">
+            <svg class="icon" viewBox="0 0 64 64"><polygon points="32,8 56,24 56,40 32,56 8,40 8,24" fill="#1f8d56"/><path d="M20 34l8 8 16-16" stroke="#d9ffe9" stroke-width="4" fill="none"/></svg>
+            <h3 class="card-title">9. Вход в практику</h3>
+            <p class="card-desc">Начните с алгоритма постановки задачи выше — он подберёт столп.</p>
+          </a>
+        </div>
+      </section>
+
+      <section>
+        <h2>Словарь терминов</h2>
+        <p class="subtitle">Краткие лэндинги для всех ключевых понятий сайта: значение в двух абзацах и связи со столпами.</p>
+        <div class="terms-grid">
+          <a class="term-card" data-transition="matrix" href="classification.html">
+            <span class="term-en">classification</span>
+            <span class="term-ru">Классификация</span>
+          </a>
+          <a class="term-card" data-transition="matrix" href="regression.html">
+            <span class="term-en">regression</span>
+            <span class="term-ru">Регрессия</span>
+          </a>
+          <a class="term-card" data-transition="matrix" href="clustering.html">
+            <span class="term-en">clustering</span>
+            <span class="term-ru">Кластеризация</span>
+          </a>
+          <a class="term-card" data-transition="matrix" href="dimensionality-reduction.html">
+            <span class="term-en">dimensionality reduction</span>
+            <span class="term-ru">Снижение размерности</span>
+          </a>
+          <a class="term-card" data-transition="matrix" href="labeling.html">
+            <span class="term-en">data labeling</span>
+            <span class="term-ru">Разметка данных</span>
+          </a>
+          <a class="term-card" data-transition="matrix" href="features.html">
+            <span class="term-en">features</span>
+            <span class="term-ru">Признаки</span>
+          </a>
+          <a class="term-card" data-transition="matrix" href="overfitting.html">
+            <span class="term-en">overfitting</span>
+            <span class="term-ru">Переобучение</span>
+          </a>
+          <a class="term-card" data-transition="matrix" href="generalization.html">
+            <span class="term-en">generalization</span>
+            <span class="term-ru">Обобщение</span>
+          </a>
+          <a class="term-card" data-transition="matrix" href="metrics.html">
+            <span class="term-en">evaluation metrics</span>
+            <span class="term-ru">Метрики качества</span>
+          </a>
+          <a class="term-card" data-transition="matrix" href="train-test-split.html">
+            <span class="term-en">train / valid / test</span>
+            <span class="term-ru">Разделение данных</span>
+          </a>
+          <a class="term-card" data-transition="matrix" href="loss-function.html">
+            <span class="term-en">loss function</span>
+            <span class="term-ru">Функция потерь</span>
+          </a>
+          <a class="term-card" data-transition="matrix" href="model.html">
+            <span class="term-en">model &amp; parameters</span>
+            <span class="term-ru">Модель и параметры</span>
+          </a>
+          <a class="term-card" data-transition="matrix" href="agent-reward.html">
+            <span class="term-en">agent / environment / reward</span>
+            <span class="term-ru">Агент, среда, награда</span>
+          </a>
+          <a class="term-card" data-transition="matrix" href="hyperparameters.html">
+            <span class="term-en">hyperparameters</span>
+            <span class="term-ru">Гиперпараметры</span>
+          </a>
+          <a class="term-card" data-transition="matrix" href="data-drift.html">
+            <span class="term-en">data drift</span>
+            <span class="term-ru">Дрейф данных</span>
+          </a>
+        </div>
+      </section>
     </main>
 
-    <footer>	Ilz84	 2026		Matrix Theme / Zen ML / Navigation Core: через главную страницу)).</footer>
+    <footer>Ilz84 2026 Matrix Theme / Zen ML / Navigation Core: через главную страницу.</footer>
   </div>
   <script src="matrix-transition.js"></script>
+  <script src="wizard.js"></script>
 </body>
 </html>

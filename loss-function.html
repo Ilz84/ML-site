@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Термин: Функция потерь</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="terminal-tag">[glossary] loss-function</div>
+      <h1>Функция потерь</h1>
+      <p class="subtitle">Формула ошибки, которую модель минимизирует.</p>
+      <nav class="main-nav">
+        <a class="nav-btn" data-transition="matrix" href="index.html">← Главная</a>
+      </nav>
+    </header>
+
+    <section class="content">
+      <h2>Кратко</h2>
+      <p>Функция потерь — это число, показывающее, насколько ошиблась модель на одном примере или на всей выборке. Обучение — это процесс подгонки параметров, уменьшающий эту ошибку. Поменяли функцию потерь — поменяли и то, чему учится модель.</p>
+
+      <div class="columns">
+        <div class="block">
+          <h2>Именования (RU / EN)</h2>
+          <ul>
+            <li>Функция потерь / Функция ошибки</li>
+            <li>Критерий качества обучения</li>
+            <li>Loss function</li>
+            <li>Cost function / Objective function</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h2>Где применяется</h2>
+          <ul>
+            <li><a data-transition="matrix" href="supervised.html">Обучение с учителем</a> — ядро процесса</li>
+            <li><a data-transition="matrix" href="selfsupervised.html">Self-supervised</a> — потери на псевдозадачах</li>
+            <li><a data-transition="matrix" href="finetuning.html">Fine-tuning</a> — донастройка под задачу</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Ключевые мысли</h2>
+      <ul>
+        <li>Классика: MSE/MAE для регрессии, cross-entropy для классификации.</li>
+        <li>Форма потерь задаёт чувствительность к ошибкам: MSE сильнее «наказывает» большие промахи.</li>
+        <li>Функция потерь ≠ бизнес-метрика: training loss прокси, метрика — истина.</li>
+        <li>Сложные ландшафты потерь → нужны продуманные оптимизаторы и learning rate.</li>
+      </ul>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="metrics.html">Метрики качества</a>
+          <a class="nav-btn" data-transition="matrix" href="model.html">Модель и параметры</a>
+          <a class="nav-btn" data-transition="matrix" href="regression.html">Регрессия</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="matrix-transition.js"></script>
+</body>
+</html>

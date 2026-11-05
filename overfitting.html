@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Термин: Переобучение</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="terminal-tag">[glossary] overfitting</div>
+      <h1>Переобучение</h1>
+      <p class="subtitle">Модель выучила шум вместо закономерности.</p>
+      <nav class="main-nav">
+        <a class="nav-btn" data-transition="matrix" href="index.html">← Главная</a>
+      </nav>
+    </header>
+
+    <section class="content">
+      <h2>Кратко</h2>
+      <p>Переобучение — это ситуация, когда модель отлично работает на обучающих данных, но проваливается на новых. Она выучила не закономерность, а частные особенности и шум конкретной выборки. Зеркальная проблема — недообучение (underfitting), когда модель слишком проста даже для train.</p>
+
+      <div class="columns">
+        <div class="block">
+          <h2>Именования (RU / EN)</h2>
+          <ul>
+            <li>Переобучение / Переподгонка</li>
+            <li>Чрезмерная подгонка под train</li>
+            <li>Overfitting / Overtraining</li>
+            <li>Anti-подход: Underfitting / Недообучение</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h2>Где проявляется</h2>
+          <ul>
+            <li><a data-transition="matrix" href="supervised.html">Обучение с учителем</a> — классический риск</li>
+            <li><a data-transition="matrix" href="ensemble.html">Ансамбль</a> — сложные модели переобучаются</li>
+            <li><a data-transition="matrix" href="finetuning.html">Fine-tuning</a> — малые данные + большая модель</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Ключевые мысли</h2>
+      <ul>
+        <li>Симптом: метрика на train растёт, на valid — падает.</li>
+        <li>Лечение: больше данных, регуляризация, упрощение модели, early stopping.</li>
+        <li>Правильный диагноз ставится только по отложенной выборке (valid/test).</li>
+        <li>Баланс bias–variance — постоянная дилемма: слишком просто vs слишком хитро.</li>
+      </ul>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="generalization.html">Обобщение</a>
+          <a class="nav-btn" data-transition="matrix" href="train-test-split.html">Разделение данных</a>
+          <a class="nav-btn" data-transition="matrix" href="metrics.html">Метрики качества</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="matrix-transition.js"></script>
+</body>
+</html>

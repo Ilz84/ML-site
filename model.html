@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Термин: Модель и параметры</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="terminal-tag">[glossary] model-parameters</div>
+      <h1>Модель и параметры</h1>
+      <p class="subtitle">Настраиваемая машина превращения данных в ответы.</p>
+      <nav class="main-nav">
+        <a class="nav-btn" data-transition="matrix" href="index.html">← Главная</a>
+      </nav>
+    </header>
+
+    <section class="content">
+      <h2>Кратко</h2>
+      <p>Модель — это настраиваемая функция: на вход получает признаки, на выходе даёт предсказание. Параметры — внутренние «ручки» модели (веса), которые подгоняются в процессе обучения. Модель + параметры + функция потерь + данные = полный комплект любого ML-эксперимента.</p>
+
+      <div class="columns">
+        <div class="block">
+          <h2>Именования (RU / EN)</h2>
+          <ul>
+            <li>Модель / Машинная модель</li>
+            <li>Параметры / Веса модели</li>
+            <li>Model</li>
+            <li>Parameters / Weights</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h2>Где применяется</h2>
+          <ul>
+            <li><a data-transition="matrix" href="supervised.html">Обучение с учителем</a> — подгонка под метки</li>
+            <li><a data-transition="matrix" href="finetuning.html">Fine-tuning</a> — переиспользование готовых весов</li>
+            <li><a data-transition="matrix" href="ensemble.html">Ансамбль</a> — комбинация многих моделей</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Ключевые мысли</h2>
+      <ul>
+        <li>Ёмкость модели определяет, какие закономерности она способна выучить.</li>
+        <li>Не путайте параметры (учатся сами) и гиперпараметры (задаёт человек).</li>
+        <li>Одна и та же модель в разных ветках ML решает разные задачи — меняются данные и потери.</li>
+        <li>Сложность модели подбирается под объём данных: большая модель на малых данных = переобучение.</li>
+      </ul>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="hyperparameters.html">Гиперпараметры</a>
+          <a class="nav-btn" data-transition="matrix" href="loss-function.html">Функция потерь</a>
+          <a class="nav-btn" data-transition="matrix" href="features.html">Признаки</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="matrix-transition.js"></script>
+</body>
+</html>

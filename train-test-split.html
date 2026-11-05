@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Термин: Разделение данных (Train/Valid/Test)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="terminal-tag">[glossary] train-valid-test-split</div>
+      <h1>Разделение данных</h1>
+      <p class="subtitle">Train / Valid / Test — три выборки, три роли.</p>
+      <nav class="main-nav">
+        <a class="nav-btn" data-transition="matrix" href="index.html">← Главная</a>
+      </nav>
+    </header>
+
+    <section class="content">
+      <h2>Кратко</h2>
+      <p>Данные разделяют на три части: train — на ней модель учится; valid — на ней подбираются модели и гиперпараметры; test — финальная проверка «вслепую», которую открывают последним. Нарушение этого раздела — самая частая причина самообмана в ML.</p>
+
+      <div class="columns">
+        <div class="block">
+          <h2>Именования (RU / EN)</h2>
+          <ul>
+            <li>Разделение выборки / Отложенная выборка</li>
+            <li>Обучающая / валидационная / тестовая часть</li>
+            <li>Train / Validation / Test split</li>
+            <li>Holdout, Cross-validation (кросс-валидация)</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h2>Где применяется</h2>
+          <ul>
+            <li><a data-transition="matrix" href="supervised.html">Обучение с учителем</a> — стандартный шаг</li>
+            <li><a data-transition="matrix" href="ensemble.html">Ансамбль</a> — честное сравнение моделей</li>
+            <li><a data-transition="matrix" href="finetuning.html">Fine-tuning</a> — контроль переобучения</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Ключевые мысли</h2>
+      <ul>
+        <li>Если test «утёк» в обучение — метрики красивые, модель бесполезна.</li>
+        <li>Много итераций по valid — она тоже начинает «переобучаться».</li>
+        <li>Для временных рядов разбиение только по времени, без подглядывания в будущее.</li>
+        <li>Кросс-валидация — способ надёжно оценить качество на малых данных.</li>
+      </ul>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="overfitting.html">Переобучение</a>
+          <a class="nav-btn" data-transition="matrix" href="metrics.html">Метрики качества</a>
+          <a class="nav-btn" data-transition="matrix" href="hyperparameters.html">Гиперпараметры</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="matrix-transition.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Термин: Разметка данных</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="terminal-tag">[glossary] data-labeling</div>
+      <h1>Разметка данных</h1>
+      <p class="subtitle">Правильные ответы, на которых учится модель.</p>
+      <nav class="main-nav">
+        <a class="nav-btn" data-transition="matrix" href="index.html">← Главная</a>
+      </nav>
+    </header>
+
+    <section class="content">
+      <h2>Кратко</h2>
+      <p>Разметка — это присвоение каждому объекту правильного ответа (метки): «этот текст — спам», «на этой картинке кошка». Качество меток напрямую ограничивает качество модели: модель не станет лучше, чем данные, на которых она учится.</p>
+
+      <div class="columns">
+        <div class="block">
+          <h2>Именования (RU / EN)</h2>
+          <ul>
+            <li>Разметка данных / Размеченные данные</li>
+            <li>Аннотирование данных</li>
+            <li>Data labeling / Annotation</li>
+            <li>Ground truth / Gold labels</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h2>Где применяется</h2>
+          <ul>
+            <li><a data-transition="matrix" href="supervised.html">Обучение с учителем</a> — без меток не работает</li>
+            <li><a data-transition="matrix" href="semisupervised.html">Semi-supervised</a> — метки нужны, но мало</li>
+            <li><a data-transition="matrix" href="selfsupervised.html">Self-supervised</a> — метки генерируются сами</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Ключевые мысли</h2>
+      <ul>
+        <li>Разметка — самая дорогая часть supervised-пайплайна: люди, время, деньги.</li>
+        <li>Ошибки в метках тихо портят модель: нужна проверка качества (перекрёстная разметка).</li>
+        <li>Псевдоразметка: модель размечает сама (self- и semi-supervised) — экономно, но требует контроля.</li>
+        <li>Правило garbage in → garbage out: сначала качество данных, потом сложность модели.</li>
+      </ul>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="train-test-split.html">Разделение данных</a>
+          <a class="nav-btn" data-transition="matrix" href="metrics.html">Метрики качества</a>
+          <a class="nav-btn" data-transition="matrix" href="classification.html">Классификация</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="matrix-transition.js"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 (() => {
-  const DURATION = 5800; // 5.8 сек
+  const DURATION = 4500; // 4.5 сек (в рамках 3-5 сек по ТЗ)
   const chars = "ё@#$%^&*<>1234567890アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン";
   let overlay, canvas, ctx, cols, drops, animationId;
 
@@ -69,17 +69,14 @@
     }, DURATION);
   }
 
-  function bindLinks() {
-    const links = document.querySelectorAll("a[data-transition='matrix']");
-    links.forEach((link) => {
-      link.addEventListener("click", (e) => {
-        const href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#")) return;
-        e.preventDefault();
-        startTransition(href);
-      });
-    });
-  }
-
-  document.addEventListener("DOMContentLoaded", bindLinks);
+  // Делегирование: работает и для ссылок, созданных динамически (визард)
+  document.addEventListener("click", (e) => {
+    if (!(e.target instanceof Element)) return;
+    const link = e.target.closest("a[data-transition='matrix']");
+    if (!link) return;
+    const href = link.getAttribute("href");
+    if (!href || href.startsWith("http") || href.startsWith("#")) return;
+    e.preventDefault();
+    startTransition(href);
+  });
 })();

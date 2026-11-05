@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Термин: Обобщение</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="terminal-tag">[glossary] generalization</div>
+      <h1>Обобщение</h1>
+      <p class="subtitle">Смысл всего ML: работать на невиданных данных.</p>
+      <nav class="main-nav">
+        <a class="nav-btn" data-transition="matrix" href="index.html">← Главная</a>
+      </nav>
+    </header>
+
+    <section class="content">
+      <h2>Кратко</h2>
+      <p>Обобщение — это способность модели работать на данных, которых она никогда не видела. Это главная цель всего машинного обучения: запомнить обучающую выборку может и таблица, а вот правильно ответить на новый вопрос — только настоящая модель.</p>
+
+      <div class="columns">
+        <div class="block">
+          <h2>Именования (RU / EN)</h2>
+          <ul>
+            <li>Обобщение / Обобщающая способность</li>
+            <li>Способность к переносу знаний</li>
+            <li>Generalization</li>
+            <li>Out-of-sample performance</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h2>Где применяется</h2>
+          <ul>
+            <li><a data-transition="matrix" href="supervised.html">Обучение с учителем</a> — цель обучения</li>
+            <li><a data-transition="matrix" href="finetuning.html">Fine-tuning</a> — перенос знаний на новую задачу</li>
+            <li><a data-transition="matrix" href="reinforcement.html">Обучение с подкреплением</a> — агент в новых состояниях</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Ключевые мысли</h2>
+      <ul>
+        <li>Оценивается только на данных, исключённых из обучения (test).</li>
+        <li>Разрыв «train vs test» — прямая мера переобучения.</li>
+        <li>Противоположность — запоминание (memorization): идеально в train, бесполезно в жизни.</li>
+        <li>Дрейф данных со временем убивает обобщение — мониторьте прод.</li>
+      </ul>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="overfitting.html">Переобучение</a>
+          <a class="nav-btn" data-transition="matrix" href="data-drift.html">Дрейф данных</a>
+          <a class="nav-btn" data-transition="matrix" href="train-test-split.html">Разделение данных</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="matrix-transition.js"></script>
+</body>
+</html>

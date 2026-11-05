@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Термин: Снижение размерности</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="terminal-tag">[glossary] dimensionality-reduction</div>
+      <h1>Снижение размерности</h1>
+      <p class="subtitle">Много признаков — мало важных направлений.</p>
+      <nav class="main-nav">
+        <a class="nav-btn" data-transition="matrix" href="index.html">← Главная</a>
+      </nav>
+    </header>
+
+    <section class="content">
+      <h2>Кратко</h2>
+      <p>Снижение размерности — это сжатие данных с сотен/тысяч признаков до нескольких ключевых, которые сохраняют основную структуру. Нужно для визуализации, ускорения обучения и борьбы с «проклятием размерности».</p>
+
+      <div class="columns">
+        <div class="block">
+          <h2>Именования (RU / EN)</h2>
+          <ul>
+            <li>Снижение размерности / Понижение размерности</li>
+            <li>Сжатие признакового пространства</li>
+            <li>Dimensionality reduction</li>
+            <li>Feature projection (PCA, UMAP, t-SNE)</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h2>Где применяется</h2>
+          <ul>
+            <li><a data-transition="matrix" href="unsupervised.html">Обучение без учителя</a> — основной столп</li>
+            <li><a data-transition="matrix" href="selfsupervised.html">Self-supervised</a> — представления из данных</li>
+            <li><a data-transition="matrix" href="colearning.html">Co-learning</a> — выравнивание представлений</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Ключевые мысли</h2>
+      <ul>
+        <li>Линейные методы (PCA) — быстро и интерпретируемо; нелинейные (t-SNE, UMAP) — красивее, но хитрее.</li>
+        <li>Сжатие всегда теряет часть информации — решите, чем готовы пожертвовать.</li>
+        <li>Метод подбирается на train и применяется одинаково к train и test.</li>
+        <li>Частый сценарий: снизить размерность → затем кластеризация или классификация.</li>
+      </ul>
+
+      <div class="related-block">
+        <h2>Смежные термины</h2>
+        <div class="related-links">
+          <a class="nav-btn" data-transition="matrix" href="clustering.html">Кластеризация</a>
+          <a class="nav-btn" data-transition="matrix" href="features.html">Признаки</a>
+          <a class="nav-btn" data-transition="matrix" href="generalization.html">Обобщение</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="matrix-transition.js"></script>
+</body>
+</html>
