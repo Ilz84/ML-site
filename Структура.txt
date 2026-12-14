@@ -28,6 +28,7 @@ zen-ml/
 ├─ wizard.js
 ├─ site-chrome.js
 ├─ glossary-search.js
+├─ site-search.js
 ├─ learning-path.js
 ├─ term-pillar-bridge.js
 ├─ metrics-calculator.js

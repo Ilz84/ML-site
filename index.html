@@ -27,7 +27,20 @@
     </header>
 
     <main>
-      <section class="ml-engine" aria-label="Двигатель машинного обучения">
+      <section class="site-search" id="site-search" aria-label="Поиск по сайту">
+        <h2>Поиск по сайту</h2>
+        <p class="subtitle">Найдите все места, где встречается термин, — включая варианты его названия на русском и английском.</p>
+        <div class="site-search-bar">
+          <label class="visually-hidden" for="site-search-input">Поиск по сайту</label>
+          <input id="site-search-input" type="search" placeholder="Например: переобучение, overfitting, data labeling…" autocomplete="off" />
+          <button type="button" class="site-search-clear" id="site-search-clear" hidden>Очистить</button>
+        </div>
+        <p class="site-search-hint" id="site-search-hint">Введите термин или один из его вариантов — покажем ссылки на все страницы и разделы, где он встречается.</p>
+        <p class="site-search-status" id="site-search-status" role="status" aria-live="polite" hidden></p>
+        <ul class="site-search-results" id="site-search-results" aria-label="Результаты поиска" hidden></ul>
+      </section>
+
+      <section class="ml-engine" id="ml-engine" aria-label="Двигатель машинного обучения">
         <h2>Двигатель ML: данные → модель → ошибка → подгонка</h2>
         <p class="subtitle">У этого двигателя не бывает другой конструкции: меняются детали, не архитектура смысла.</p>
         <svg class="ml-engine-svg" viewBox="0 0 720 220" role="img" aria-labelledby="ml-engine-title ml-engine-desc">
@@ -64,7 +77,7 @@
         </svg>
       </section>
 
-      <section class="learning-path" aria-label="Порядок изучения">
+      <section class="learning-path" id="learning-path" aria-label="Порядок изучения">
         <h2>Порядок изучения</h2>
         <p class="subtitle">Не теряйтесь: от основ к практике, шаг за шагом.</p>
         <ol class="learning-steps">
@@ -291,6 +304,7 @@
   <script src="matrix-transition.js"></script>
   <script src="site-chrome.js"></script>
   <script src="glossary-search.js"></script>
+  <script src="site-search.js"></script>
   <script src="learning-path.js"></script>
   <script src="wizard.js"></script>
 </body>
