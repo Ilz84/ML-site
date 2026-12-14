@@ -788,3 +788,8 @@ footer {
   color: #d7ffe4;
   font-weight: 600;
 }
+
+/* ===== Предыдущий / следующий термин ===== */
+.prevnext-block .related-links {
+  justify-content: space-between;
+}
