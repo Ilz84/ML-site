@@ -1,0 +1,8 @@
+namespace=.metronome
+version=0.2.4
+layout=2
+profile=standard
+lang=en
+agents_md=injected
+hookspath_set=yes
+hookspath_previous=

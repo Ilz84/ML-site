@@ -1,0 +1,1911 @@
+#!/bin/sh
+# metronome — CLI over claim.py (contract: works/spec_cli.md).
+#
+# Thin POSIX sh wrapper around core/tools/claim.py: it encodes paths and order,
+# not coordination algorithms. Output is always en/ASCII; human-facing calls end
+# with a final `next: ...` line on stdout. `board --json` is pure JSON on success
+# and puts the action in its "next" field instead; on errors check rc first.
+# Requires only git + POSIX sh + stdlib python.
+set -eu
+
+SELF_NS=.metronome
+PY=
+CLAIM_PY=
+root=
+mroot=
+profile=standard
+lang=en
+version=0.0.0
+layout_num=2
+dev_id=
+dev_email=
+hookspath=
+
+# --- output primitives ------------------------------------------------------
+say() { printf '%s\n' "$*"; }
+err() { printf '%s\n' "$*" >&2; }
+next() { printf 'next: %s\n' "$*"; }
+
+not_ready() { say "NOT_READY: $*"; }
+
+usage_error() {
+    printf '%s\n' "metronome: $1" >&2
+    next "metronome --help"
+    exit 64
+}
+
+now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+
+# Sanitize a value to the state.json-safe charset [A-Za-z0-9.:_@+/-].
+san() { printf '%s' "${1:-}" | sed 's/[^A-Za-z0-9.:_@+\/-]//g'; }
+
+# Escape a value for a sed s/// REPLACEMENT: the delimiter (|), backslash, and
+# the special & (whole match). Template values that are user/config input and not
+# ids - write zone, reviewer role, branch - must be escaped, or '&' silently
+# corrupts the rendered card/verdict and '|' aborts sed (breaking the next: line).
+sed_esc() { printf '%s' "${1:-}" | sed 's/[\\&|]/\\&/g'; }
+
+# Escape a value for a JSON double-quoted string. Token-like fields go through
+# san(); free text (the next action) keeps its spaces/punctuation via this.
+json_esc() { printf '%s' "${1:-}" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
+
+# --- grammar ----------------------------------------------------------------
+valid_id() {
+    [ -n "$1" ] || return 1
+    case "$1" in
+        *[!A-Za-z0-9._-]*) return 1 ;;
+    esac
+    case "$1" in
+        [A-Za-z0-9]*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+valid_lang() {
+    case "$1" in
+        [a-z][a-z]) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+is_uint() {
+    [ -n "$1" ] || return 1
+    case "$1" in
+        *[!0-9]*) return 1 ;;
+    esac
+    return 0
+}
+
+is_hex40() {
+    [ "${#1}" -eq 40 ] || return 1
+    case "$1" in
+        *[!0-9a-fA-F]*) return 1 ;;
+    esac
+    return 0
+}
+
+# --- manifest / device ------------------------------------------------------
+manifest_get() { sed -n "s/^$1=//p" "$mroot/manifest.txt" 2>/dev/null | sed -n 1p; }
+device_get()   { sed -n "s/^$1=//p" "$mroot/config/device" 2>/dev/null | sed -n 1p; }
+
+load_manifest() {
+    profile=$(manifest_get profile); [ -n "$profile" ] || profile=standard
+    lang=$(manifest_get lang);       [ -n "$lang" ] || lang=en
+    version=$(manifest_get version); [ -n "$version" ] || version=0.0.0
+    _lay=$(manifest_get layout);     layout_num=${_lay:-1}
+}
+
+load_device() {
+    # config/device is authoritative; legacy git-config is a transitional fallback
+    # (spec_layout section 6, read-compatibility).
+    dev_id=$(device_get id)
+    dev_email=$(device_get email)
+    [ -n "$dev_id" ]    || dev_id=$(git config --get metronome.devId 2>/dev/null || true)
+    [ -n "$dev_email" ] || dev_email=$(git config --get metronome.email 2>/dev/null || true)
+    if [ -n "$dev_email" ]; then st_email_set=true; else st_email_set=false; fi
+}
+
+# --- guards (spec_cli §3.2), in order ---------------------------------------
+guard_git() {
+    root=$(git rev-parse --show-toplevel 2>/dev/null || true)
+    if [ -z "$root" ]; then
+        not_ready "not inside a git repository"
+        next "run this inside a git repository (git init)"
+        exit 4
+    fi
+    mroot="$root/$SELF_NS"
+}
+
+guard_install() {
+    if [ ! -f "$mroot/manifest.txt" ]; then
+        not_ready "no metronome install"
+        next "sh <kit-checkout>/install.sh install $root"
+        exit 4
+    fi
+}
+
+guard_layout() {
+    _lay=$(manifest_get layout)
+    if [ "${_lay:-1}" != "2" ]; then
+        not_ready "legacy layout=${_lay:-1}; migration required"
+        next "metronome upgrade <kit-dir>"
+        exit 4
+    fi
+}
+
+require_standard() {
+    case "$profile" in
+        standard|full) return 0 ;;
+    esac
+    not_ready "$1 requires profile=standard"
+    next "sh <kit-checkout>/install.sh update $root profile=standard"
+    exit 4
+}
+
+require_full() {
+    [ "$profile" = full ] && return 0
+    not_ready "$1 requires profile=full"
+    next "sh <kit-checkout>/install.sh update $root profile=full"
+    exit 4
+}
+
+require_device() {
+    if [ -z "$dev_id" ]; then
+        not_ready "device identity missing (.metronome/config/device has no id)"
+        next "metronome doctor"
+        exit 4
+    fi
+}
+
+py_available() {
+    # METRONOME_PYTHON pins the interpreter explicitly (e.g. a venv on a host
+    # without python3 on PATH); it wins over autodetection when it resolves.
+    if [ -n "${METRONOME_PYTHON:-}" ] \
+        && { command -v "$METRONOME_PYTHON" >/dev/null 2>&1 || [ -x "$METRONOME_PYTHON" ]; }; then
+        PY="$METRONOME_PYTHON"; return 0
+    fi
+    if command -v python3 >/dev/null 2>&1; then
+        PY=python3; return 0
+    elif command -v python >/dev/null 2>&1; then
+        PY=python; return 0
+    fi
+    return 1
+}
+
+find_python() {
+    if ! py_available; then
+        say "ERROR: python3 not found"
+        next "install python3 (or set METRONOME_PYTHON to an interpreter) to use the registry (full profile)"
+        exit 1
+    fi
+}
+
+require_claim_py() {
+    if [ ! -f "$mroot/core/tools/claim.py" ]; then
+        say "ERROR: registry helper not found: core/tools/claim.py"
+        next "metronome upgrade <kit-dir>"
+        exit 1
+    fi
+    CLAIM_PY="$mroot/core/tools/claim.py"
+}
+
+# --- state.json (§7) --------------------------------------------------------
+st_updated_at=
+st_updated_by=
+st_email_set=false
+st_device_id=
+st_hooks_active=false
+st_hooks_hookspath=
+st_repo=true
+st_install=false
+st_hooks=false
+st_device=false
+st_project=false
+st_lang=false
+st_registry=false
+st_result=unknown
+st_warnings=
+st_claims_fetched=
+st_claims_mine=
+st_claims_others=
+st_events=
+st_inst_version=
+st_inst_profile=
+st_inst_lang=
+st_inst_layout=
+
+state_reset() {
+    st_updated_at=
+    st_updated_by=
+    st_email_set=false
+    st_device_id=
+    st_hooks_active=false
+    st_hooks_hookspath=
+    st_repo=true
+    st_install=false
+    st_hooks=false
+    st_device=false
+    st_project=false
+    st_lang=false
+    st_registry=false
+    st_result=unknown
+    st_warnings=
+    st_claims_fetched=
+    st_claims_mine=
+    st_claims_others=
+    st_events=
+    st_inst_version=
+    st_inst_profile=
+    st_inst_lang=
+    st_inst_layout=
+    hookspath=
+}
+
+json_str_array() {
+    _sep=
+    printf '['
+    printf '%s\n' "$1" | while IFS= read -r _w; do
+        [ -n "$_w" ] || continue
+        printf '%s"%s"' "$_sep" "$_w"
+        _sep=,
+    done
+    printf ']'
+}
+
+# JSON array of claim objects -> newline-separated "tid|branch|heartbeat" lines.
+parse_mine_array() {
+    [ -n "$1" ] || return 0
+    printf '%s\n' "$1" | sed 's/},{/}\
+{/g' | while IFS= read -r _o; do
+        [ -n "$_o" ] || continue
+        _t=$(printf '%s' "$_o" | sed -n 's/.*"task_id":"\([^"]*\)".*/\1/p')
+        _b=$(printf '%s' "$_o" | sed -n 's/.*"branch":"\([^"]*\)".*/\1/p')
+        _h=$(printf '%s' "$_o" | sed -n 's/.*"heartbeat_at":"\([^"]*\)".*/\1/p')
+        printf '%s|%s|%s\n' "$_t" "$_b" "$_h"
+    done
+}
+
+# JSON array of claim objects -> newline-separated "tid|owner|heartbeat|expired".
+parse_others_array() {
+    [ -n "$1" ] || return 0
+    printf '%s\n' "$1" | sed 's/},{/}\
+{/g' | while IFS= read -r _o; do
+        [ -n "$_o" ] || continue
+        _t=$(printf '%s' "$_o" | sed -n 's/.*"task_id":"\([^"]*\)".*/\1/p')
+        _w=$(printf '%s' "$_o" | sed -n 's/.*"owner":"\([^"]*\)".*/\1/p')
+        _h=$(printf '%s' "$_o" | sed -n 's/.*"heartbeat_at":"\([^"]*\)".*/\1/p')
+        _e=$(printf '%s' "$_o" | sed -n 's/.*"expired":\(true\|false\).*/\1/p')
+        [ -n "$_e" ] || _e=false
+        printf '%s|%s|%s|%s\n' "$_t" "$_w" "$_h" "$_e"
+    done
+}
+
+json_claims_mine() {
+    _sep=
+    printf '['
+    printf '%s\n' "$st_claims_mine" | while IFS= read -r _l; do
+        [ -n "$_l" ] || continue
+        _tid=${_l%%|*}; _rest=${_l#*|}
+        _br=${_rest%%|*}; _hb=${_rest#*|}
+        printf '%s{"task_id":"%s","branch":"%s","heartbeat_at":"%s"}' \
+            "$_sep" "$(san "$_tid")" "$(san "$_br")" "$(san "$_hb")"
+        _sep=,
+    done
+    printf ']'
+}
+
+json_claims_others() {
+    _sep=
+    printf '['
+    printf '%s\n' "$st_claims_others" | while IFS= read -r _l; do
+        [ -n "$_l" ] || continue
+        _tid=${_l%%|*}; _rest=${_l#*|}
+        _ow=${_rest%%|*}; _rest=${_rest#*|}
+        _hb=${_rest%%|*}; _ex=${_rest#*|}
+        [ -n "$_ex" ] || _ex=false
+        printf '%s{"task_id":"%s","owner":"%s","heartbeat_at":"%s","expired":%s}' \
+            "$_sep" "$(san "$_tid")" "$(san "$_ow")" "$(san "$_hb")" "$_ex"
+        _sep=,
+    done
+    printf ']'
+}
+
+json_events() {
+    if [ -z "$st_events" ]; then
+        printf '[]\n'
+        return 0
+    fi
+    printf '[\n'
+    printf '%s\n' "$st_events" | awk -F'|' 'NF >= 5 {
+        if (n++) printf ",\n";
+        r = ($4 == "" ? 0 : $4);
+        printf "    { \"at\": \"%s\", \"cmd\": \"%s\", \"task_id\": \"%s\", \"rc\": %s, \"token\": \"%s\" }", $1, $2, $3, r, $5
+    } END { if (n) printf "\n" }'
+    printf '  ]\n'
+}
+
+state_write() {
+    mkdir -p "$mroot/state/tmp"
+    _tmp="$mroot/state/tmp/state.json.$$"
+    _dev_out="$dev_id"
+    [ -n "$_dev_out" ] || _dev_out="$st_device_id"
+    _hp_out="$hookspath"
+    [ -n "$_hp_out" ] || _hp_out="$st_hooks_hookspath"
+    {
+        printf '{\n'
+        printf '  "schema": 1,\n'
+        printf '  "updated_at": "%s",\n' "$(now_utc)"
+        printf '  "updated_by": "%s",\n' "$(san "$st_updated_by")"
+        printf '  "install": { "version": "%s", "profile": "%s", "lang": "%s", "layout": %s },\n' \
+            "$(san "$version")" "$(san "$profile")" "$(san "$lang")" "${layout_num:-2}"
+        printf '  "device": { "dev_id": "%s", "email_set": %s },\n' \
+            "$(san "$_dev_out")" "$st_email_set"
+        printf '  "hooks": { "active": %s, "hookspath": "%s" },\n' \
+            "$st_hooks_active" "$(san "$_hp_out")"
+        printf '  "checks": { "repo": %s, "install": %s, "hooks": %s, "device": %s, "project_md": %s, "lang": %s, "registry": %s },\n' \
+            "$st_repo" "$st_install" "$st_hooks" "$st_device" "$st_project" "$st_lang" "$st_registry"
+        printf '  "result": "%s",\n' "$(san "$st_result")"
+        printf '  "warnings": %s,\n' "$(json_str_array "$st_warnings")"
+        printf '  "claims": { "fetched_at": "%s", "mine": %s, "others": %s },\n' \
+            "$(san "$st_claims_fetched")" "$(json_claims_mine)" "$(json_claims_others)"
+        printf '  "events": '
+        json_events
+        printf '}\n'
+    } > "$_tmp"
+    mv "$_tmp" "$mroot/state/state.json"
+}
+
+# Load an existing state.json into the st_* variables (used by partial writers
+# such as `task list`, which must touch only the claims section per §7.2).
+state_load() {
+    _f="$mroot/state/state.json"
+    [ -f "$_f" ] || return 0
+    _g() { sed -n "s/.*\"$1\": \"\([^\"]*\)\".*/\1/p" "$_f" | sed -n 1p; }
+    _b() { sed -n "s/.*\"$1\": \(true\|false\).*/\1/p" "$_f" | sed -n 1p; }
+    _n() { sed -n "s/.*\"$1\": \([0-9][0-9]*\).*/\1/p" "$_f" | sed -n 1p; }
+    st_updated_at=$(_g updated_at)
+    st_updated_by=$(_g updated_by)
+    st_inst_version=$(_g version)
+    st_inst_profile=$(_g profile)
+    st_inst_lang=$(_g lang)
+    st_inst_layout=$(_n layout)
+    st_device_id=$(_g dev_id)
+    _es=$(_b email_set); [ -n "$_es" ] && st_email_set=$_es
+    _ha=$(_b active);    [ -n "$_ha" ] && st_hooks_active=$_ha
+    st_hooks_hookspath=$(_g hookspath)
+    _r=$(_b repo);       [ -n "$_r" ] && st_repo=$_r
+    _r=$(_b install);    [ -n "$_r" ] && st_install=$_r
+    _r=$(_b hooks);      [ -n "$_r" ] && st_hooks=$_r
+    _r=$(_b device);     [ -n "$_r" ] && st_device=$_r
+    _r=$(_b project_md); [ -n "$_r" ] && st_project=$_r
+    _r=$(_b lang);       [ -n "$_r" ] && st_lang=$_r
+    _r=$(_b registry);   [ -n "$_r" ] && st_registry=$_r
+    _res=$(_g result);   [ -n "$_res" ] && st_result=$_res
+
+    _w=$(sed -n 's/.*"warnings": \[\(.*\)\].*/\1/p' "$_f" | sed -n 1p)
+    st_warnings=$(printf '%s' "$_w" | sed 's/","/\
+/g; s/^"//; s/"$//')
+
+    st_claims_fetched=$(sed -n 's/.*"fetched_at": "\([^"]*\)".*/\1/p' "$_f" | sed -n 1p)
+    _mine=$(sed -n 's/.*"mine": \[\(.*\)\], "others": \[.*/\1/p' "$_f" | sed -n 1p)
+    _oth=$(sed -n 's/.*"others": \[\(.*\)\] }.*/\1/p' "$_f" | sed -n 1p)
+    st_claims_mine=$(parse_mine_array "$_mine")
+    st_claims_others=$(parse_others_array "$_oth")
+    st_events=$(sed -n 's/^[[:space:]]*{ "at": "\([^"]*\)", "cmd": "\([^"]*\)", "task_id": "\([^"]*\)", "rc": \([0-9][0-9]*\), "token": "\([^"]*\)" }.*/\1|\2|\3|\4|\5/p' "$_f")
+    return 0
+}
+
+# --- state helpers (§7) -----------------------------------------------------
+event_add() { # cmd task-id rc token
+    _at=$(now_utc)
+    st_events="${_at}|$1|$(san "$2")|$3|$4
+${st_events}"
+    st_events=$(printf '%s\n' "$st_events" | sed -n '1,20p')
+}
+
+claim_count() { printf '%s\n' "$1" | awk 'NF { n++ } END { print n + 0 }'; }
+
+claims_mine_remove() {
+    st_claims_mine=$(printf '%s\n' "$st_claims_mine" | awk -F'|' -v t="$1" 'NF && $1 != t')
+}
+
+claims_mine_put() { # task branch heartbeat
+    st_claims_mine=$(printf '%s\n' "$st_claims_mine" | awk -F'|' -v t="$1" -v b="$2" -v h="$3" '
+        NF { if ($1 == t) next; print }
+        END { print t "|" b "|" h }')
+}
+
+claims_others_remove() {
+    st_claims_others=$(printf '%s\n' "$st_claims_others" | awk -F'|' -v t="$1" 'NF && $1 != t')
+}
+
+claims_others_put() { # task owner heartbeat expired
+    st_claims_others=$(printf '%s\n' "$st_claims_others" | awk -F'|' -v t="$1" -v o="$2" -v h="$3" -v e="$4" '
+        NF { if ($1 == t) next; print }
+        END { print t "|" o "|" h "|" e }')
+}
+
+claims_mine_branch() { # task [list]
+    printf '%s\n' "${2:-$st_claims_mine}" | awk -F'|' -v t="$1" 'NF && $1 == t { print $2; exit }'
+}
+
+add_warning() {
+    if [ -z "$st_warnings" ]; then st_warnings="$1"; else st_warnings="$st_warnings
+$1"; fi
+}
+
+# Parse `claim.py list` grammar (§6.8) into the cached claims sections.
+parse_list_output() { # file dev-id
+    _old_mine="$st_claims_mine"
+    st_claims_mine=
+    st_claims_others=
+    while IFS= read -r _line; do
+        case "$_line" in
+            "- "*)
+                _tid=$(printf '%s' "$_line" | sed -n 's/^- \([^ ]*\) .*/\1/p')
+                _ow=$(printf '%s' "$_line" | sed -n 's/.*owner=\([^ ]*\).*/\1/p')
+                _hb=$(printf '%s' "$_line" | sed -n 's/.*heartbeat=\([^ ]*\).*/\1/p')
+                _ex=false; case "$_line" in *expired*) _ex=true ;; esac
+                if [ "$_ow" = "$2" ]; then
+                    _br=$(printf '%s\n' "$_old_mine" | awk -F'|' -v t="$_tid" 'NF && $1 == t { print $2; exit }')
+                    st_claims_mine="${st_claims_mine}${_tid}|${_br}|${_hb}
+"
+                else
+                    st_claims_others="${st_claims_others}${_tid}|${_ow}|${_hb}|${_ex}
+"
+                fi
+                ;;
+        esac
+    done < "$1"
+}
+
+# --- backend call -----------------------------------------------------------
+CLAIM_OUT=
+CLAIM_ERR=
+CLAIM_RC=0
+
+run_claim() {
+    mkdir -p "$mroot/state/tmp"
+    _errf="$mroot/state/tmp/claim.$$"
+    set +e
+    CLAIM_OUT=$(METRONOME_CLAIMS_REMOTE=origin \
+                METRONOME_CLAIMS_BRANCH=claims \
+                METRONOME_CLAIMS_DIR=claims \
+                METRONOME_AGENT_NAME="$dev_id" \
+                METRONOME_AGENT_EMAIL="$dev_email" \
+                "$PY" "$CLAIM_PY" "$@" 2>"$_errf")
+    CLAIM_RC=$?
+    set -e
+    CLAIM_ERR=$(cat "$_errf" 2>/dev/null || true)
+    rm -f "$_errf"
+}
+
+emit_backend() {
+    [ -n "$CLAIM_OUT" ] && say "$CLAIM_OUT"
+    [ -n "$CLAIM_ERR" ] && printf '%s\n' "$CLAIM_ERR" >&2
+    return 0
+}
+
+# --- start (§6.1) -----------------------------------------------------------
+hooks_ok() {
+    hookspath=$(git config --get core.hooksPath 2>/dev/null || true)
+    [ "$hookspath" = "$SELF_NS/core/hooks" ] && [ -d "$mroot/core/hooks" ]
+}
+
+project_filled() {
+    _p="$mroot/PROJECT.md"; _t="$mroot/core/templates/PROJECT.md"
+    [ -f "$_p" ] || return 1
+    [ -f "$_t" ] || return 0
+    _a=$(cat "$_p"); _b=$(cat "$_t")
+    [ "$_a" != "$_b" ]
+}
+
+cmd_start() {
+    guard_git; guard_install; guard_layout; load_manifest
+    state_reset; state_load; load_device
+    st_updated_by=start
+
+    st_repo=true; st_install=true
+    st_hooks_active=false; st_hooks=false; st_hooks_hookspath=
+    if hooks_ok; then st_hooks_active=true; st_hooks=true; st_hooks_hookspath="$hookspath"; fi
+    st_device=false; [ -n "$dev_id" ] && st_device=true
+    st_project=false; project_filled && st_project=true
+
+    if [ "$st_hooks_active" != true ]; then
+        st_result=not_ready
+        state_write
+        not_ready "hooks inactive (core.hooksPath not set to .metronome/core/hooks)"
+        next "metronome doctor"
+        exit 4
+    fi
+    if [ -z "$dev_id" ]; then
+        st_result=not_ready
+        state_write
+        not_ready "device identity missing (.metronome/config/device has no id)"
+        next "metronome doctor"
+        exit 4
+    fi
+    if [ "$st_project" != true ]; then
+        st_result=not_ready
+        state_write
+        not_ready "PROJECT.md is unfilled (still equals the template)"
+        next "metronome doctor"
+        exit 4
+    fi
+
+    st_result=ready
+    state_write
+    _n_mine=$(claim_count "$st_claims_mine")
+    _n_other=$(claim_count "$st_claims_others")
+    say "metronome v$version profile=$profile lang=$lang"
+    say "device: $dev_id | hooks: active | claims: $_n_mine mine, $_n_other other (cached)"
+    say "READY"
+    board_scan
+    if [ "$_board_t" -gt 0 ]; then
+        say "board: $_board_w wave(s), $_board_t task(s), $_board_v verdict(s), $_board_o open"
+        board_verdicts
+    fi
+    if [ "$_n_mine" -gt 0 ]; then
+        _t=$(printf '%s\n' "$st_claims_mine" | awk -F'|' 'NF { print $1; exit }')
+        next "resume $_t: metronome task heartbeat $_t"
+    else
+        _has_card=
+        for _f in "$root"/agents/*/tasks/*.md; do
+            [ -f "$_f" ] && { _has_card=$_f; break; }
+        done
+        if [ -n "$_has_card" ]; then
+            if [ "$profile" = full ]; then
+                next "pick a task card in agents/<wave>/tasks/, then run: metronome task take <task-id>"
+            else
+                next "pick a task card in agents/<wave>/tasks/ and work its write zone (registry needs profile=full)"
+            fi
+        elif [ "$profile" = lite ]; then
+            next "read .metronome/docs/$lang/SETUP.md, fill .metronome/PROJECT.md, then start work"
+        else
+            next "create a task card: metronome task new <task-id> --wave <wave> --zone <paths>"
+        fi
+    fi
+    exit 0
+}
+
+# --- doctor (§6.2) ----------------------------------------------------------
+cmd_doctor() {
+    guard_git; guard_install; guard_layout; load_manifest
+    state_reset; state_load; load_device
+    st_updated_by=doctor
+    st_repo=true; st_install=true
+    st_hooks_active=false; st_hooks=false; st_hooks_hookspath=
+    st_device=false; st_project=false; st_lang=false; st_registry=false
+    st_warnings=; st_result=unknown
+
+    blocking=0
+    warn_count=0
+    say "metronome doctor (v$version, profile=$profile, lang=$lang)"
+    say "[ok] install: layout=2"
+
+    if hooks_ok; then
+        st_hooks=true; st_hooks_active=true; st_hooks_hookspath="$hookspath"
+        say "[ok] hooks: $hookspath"
+    else
+        say "[FAIL] hooks: core.hooksPath is not .metronome/core/hooks (got: ${hookspath:-unset})"
+        say "       fix: git config core.hooksPath .metronome/core/hooks"
+        blocking=$((blocking + 1))
+    fi
+
+    if [ -n "$dev_id" ]; then
+        st_device=true
+        say "[ok] device: $dev_id"
+    else
+        say "[FAIL] device: .metronome/config/device missing or empty id"
+        say "       fix: cp .metronome/core/templates/device.sample .metronome/config/device"
+        say "       fix: edit id=/email= in .metronome/config/device"
+        blocking=$((blocking + 1))
+    fi
+
+    if project_filled; then
+        st_project=true
+        say "[ok] project: PROJECT.md differs from the template"
+    else
+        say "[FAIL] project: PROJECT.md is unfilled (equals core/templates/PROJECT.md)"
+        say "       fix: fill the gates in .metronome/PROJECT.md"
+        blocking=$((blocking + 1))
+    fi
+
+    _dc=0; _dn=
+    for _d in "$mroot"/docs/*/; do
+        [ -d "$_d" ] || continue
+        _dc=$((_dc + 1)); _n=${_d%/}; _n=${_n##*/}; _dn=$_n
+    done
+    if [ "$_dc" -eq 1 ] && [ "$_dn" = "$lang" ]; then
+        st_lang=true
+        say "[ok] lang: docs/$lang"
+    else
+        say "[FAIL] lang: expected the single docs/$lang (found $_dc set(s): ${_dn:-none})"
+        say "       fix: sh <kit-checkout>/install.sh update $root lang=$lang"
+        blocking=$((blocking + 1))
+    fi
+
+    if [ -s "$mroot/config/protected" ]; then
+        say "[ok] protected: config/protected present"
+    else
+        say "[warn] protected: config/protected missing or empty"
+        say "       fix: cp .metronome/core/templates/protected .metronome/config/protected"
+        add_warning "protected: config/protected missing or empty"
+        warn_count=$((warn_count + 1))
+    fi
+
+    if [ "$profile" = full ]; then
+        if [ -f "$mroot/core/tools/claim.py" ] && py_available; then
+            CLAIM_PY="$mroot/core/tools/claim.py"
+            run_claim list
+            _rc=$CLAIM_RC
+            if [ "$_rc" -eq 0 ]; then
+                st_registry=true
+                _lstf="$mroot/state/tmp/list.$$"
+                printf '%s\n' "$CLAIM_OUT" > "$_lstf"
+                parse_list_output "$_lstf" "$dev_id"
+                rm -f "$_lstf"
+                st_claims_fetched=$(now_utc)
+                say "[ok] registry: claim.py reachable"
+            else
+                say "[warn] registry: claim list failed (offline?)"
+                add_warning "registry: fetch failed (offline?)"
+                warn_count=$((warn_count + 1))
+            fi
+        elif [ ! -f "$mroot/core/tools/claim.py" ]; then
+            say "[warn] registry: core/tools/claim.py missing"
+            add_warning "registry: core/tools/claim.py missing"
+            warn_count=$((warn_count + 1))
+        else
+            say "[warn] registry: no python interpreter (install python3 or set METRONOME_PYTHON)"
+            add_warning "registry: python3 not found"
+            warn_count=$((warn_count + 1))
+        fi
+    else
+        st_registry=true
+    fi
+
+    if [ -d "$mroot/state" ] && [ -w "$mroot/state" ]; then
+        say "[ok] state: .metronome/state writable"
+    else
+        say "[FAIL] state: .metronome/state missing or not writable"
+        say "       fix: mkdir -p .metronome/state"
+        blocking=$((blocking + 1))
+    fi
+
+    if [ "$blocking" -gt 0 ]; then
+        st_result=not_ready
+        state_write
+        say "result: NOT_READY ($blocking blocking, $warn_count warning)"
+        next "run the fix commands above, then: metronome doctor"
+        exit 4
+    fi
+
+    st_result=ready
+    state_write
+    say "result: READY"
+    next "metronome start"
+    exit 0
+}
+
+# --- status (§6.3) ----------------------------------------------------------
+cmd_status() {
+    guard_git
+    if [ ! -f "$mroot/manifest.txt" ]; then
+        say "metronome status (not installed)"
+        say "installed: no"
+        next "sh <kit-checkout>/install.sh install $root"
+        exit 0
+    fi
+    # Read-only snapshot: state.json with the manifest as fallback. No network,
+    # no config/device probing, no markdown parsing (§6.3).
+    load_manifest
+    state_reset; state_load
+
+    if [ -f "$mroot/state/state.json" ]; then
+        say "metronome status (as of ${st_updated_at:-unknown}, updated_by ${st_updated_by:-unknown})"
+        # The manifest is the installed truth; state.json's snapshot can lag a
+        # plain `install.sh update` (the cache is refreshed by CLI commands only).
+        _iv=$version; _ip=$profile; _il=$lang; _ily=$layout_num
+        _drift=
+        if [ -n "$st_inst_version" ] && [ "$st_inst_version" != "$version" ]; then
+            _drift=" (state cache: v$st_inst_version; run: metronome doctor)"
+        fi
+        say "install: v$_iv profile=$_ip lang=$_il layout=$_ily$_drift"
+        if [ "$st_hooks_active" = true ]; then _ha=active; else _ha=inactive; fi
+        say "hooks: $_ha"
+        say "device: ${st_device_id:-unknown}"
+        _n_mine=$(claim_count "$st_claims_mine")
+        _n_other=$(claim_count "$st_claims_others")
+        if [ -n "$st_claims_fetched" ]; then
+            say "claims: mine=$_n_mine other=$_n_other (fetched $st_claims_fetched)"
+        else
+            say "claims: mine=$_n_mine other=$_n_other (not fetched)"
+        fi
+        next "-"
+    else
+        say "metronome status (from manifest)"
+        say "install: v$version profile=$profile lang=$lang layout=$layout_num"
+        say "hooks: unknown"
+        say "device: unknown"
+        say "checks: unknown"
+        next "metronome doctor"
+    fi
+    exit 0
+}
+
+# --- board (§6.13) ----------------------------------------------------------
+claim_owner_for() { # task-id -> mine | <owner> | empty (from the cached claims)
+    _o=$(printf '%s\n' "$st_claims_mine" | awk -F'|' -v t="$1" 'NF && $1 == t { print "mine"; exit }')
+    if [ -z "$_o" ]; then
+        _o=$(printf '%s\n' "$st_claims_others" | awk -F'|' -v t="$1" 'NF && $1 == t { print $2; exit }')
+    fi
+    printf '%s' "$_o"
+}
+
+verdict_decision_lines() { # verdict path -> all decision lines
+    grep -E '^\*\*(APPROVE|REJECT)\*\*' "$1" 2>/dev/null || true
+}
+
+verdict_decision_line() { # one decision line -> approved | rejected | pending
+    case "$1" in
+        "**REJECT**"*) printf 'rejected' ;;
+        # unfilled template: **APPROVE** | **REJECT** (any separator)
+        "**APPROVE**"*"**REJECT**"*) printf 'pending' ;;
+        "**APPROVE**"*) printf 'approved' ;;
+        *) printf 'pending' ;;
+    esac
+}
+
+verdict_decision() { # verdict path -> approved | rejected | pending
+    _dec=$(verdict_decision_lines "$1" | sed -n '1p')
+    verdict_decision_line "$_dec"
+}
+
+board_scan() { # sets _board_w/_board_t/_board_v/_board_a/_board_r/_board_o
+    _board_w=0; _board_t=0; _board_v=0; _board_a=0; _board_r=0; _board_o=0
+    for _wd in "$root"/agents/*/; do
+        [ -d "$_wd" ] || continue
+        _bany=0
+        for _tf in "$_wd"tasks/*.md; do
+            [ -f "$_tf" ] || continue
+            _bany=1; _board_t=$((_board_t + 1))
+            _tid=${_tf##*/}; _tid=${_tid%.md}
+            if [ -f "$_wd"verdicts/"$_tid".md ]; then
+                _board_v=$((_board_v + 1))
+                case "$(verdict_decision "$_wd"verdicts/"$_tid".md)" in
+                    approved) _board_a=$((_board_a + 1)) ;;
+                    rejected) _board_r=$((_board_r + 1)) ;;
+                esac
+                continue
+            fi
+            if [ -z "$(claim_owner_for "$_tid")" ]; then _board_o=$((_board_o + 1)); fi
+        done
+        [ "$_bany" -eq 1 ] && _board_w=$((_board_w + 1))
+    done
+}
+
+board_verdicts() { # human breakdown; silent when no verdict exists
+    [ "$_board_v" -gt 0 ] || return 0
+    _pending=$((_board_v - _board_a - _board_r))
+    say "verdicts: $_board_a approved, $_board_r rejected, $_pending pending"
+}
+
+board_next() { # sets _board_next; human and --json share one decision
+    if [ "$_board_t" -eq 0 ]; then
+        _board_next="create a task card: metronome task new <task-id> --wave <wave> --zone <paths>"
+    elif [ "$_board_o" -gt 0 ]; then
+        if [ "$profile" = full ]; then
+            _board_next="take an open task: metronome task take <task-id>"
+        else
+            _board_next="pick an open task card and work its write zone (registry needs profile=full)"
+        fi
+    elif [ "$_board_a" -gt 0 ]; then
+        _board_next="merge an approved task: metronome merge <task-id>"
+    elif [ "$_board_r" -gt 0 ]; then
+        _board_next="resolve rejected findings, then re-run: metronome verdict new <task-id>"
+    elif [ "$_board_v" -gt 0 ]; then
+        _board_next="fill the verdict decision: metronome verdict new <task-id>"
+    else
+        _board_next="finish claimed work, then: metronome verdict new <task-id>"
+    fi
+}
+
+board_json() { # machine dashboard: one stable read-only snapshot
+    _pending=$((_board_v - _board_a - _board_r))
+    _claimed=$((_board_t - _board_v - _board_o))
+    board_next
+    printf '{\n'
+    printf '  "version": "%s",\n' "$(san "$version")"
+    printf '  "profile": "%s",\n' "$(san "$profile")"
+    printf '  "lang": "%s",\n' "$(san "$lang")"
+    printf '  "waves": ['
+    _first_w=1
+    for _wd in "$root"/agents/*/; do
+        [ -d "$_wd" ] || continue
+        _wave=${_wd%/}; _wave=${_wave##*/}
+        _bany=0
+        for _tf in "$_wd"tasks/*.md; do
+            [ -f "$_tf" ] && { _bany=1; break; }
+        done
+        [ "$_bany" -eq 1 ] || continue
+        [ "$_first_w" -eq 1 ] || printf ','
+        printf '\n    {"wave": "%s", "tasks": [' "$(san "$_wave")"
+        _first_t=1
+        for _tf in "$_wd"tasks/*.md; do
+            [ -f "$_tf" ] || continue
+            _tid=${_tf##*/}; _tid=${_tid%.md}
+            _own=$(claim_owner_for "$_tid")
+            if [ -f "$_wd"verdicts/"$_tid".md ]; then
+                _state="$(verdict_decision "$_wd"verdicts/"$_tid".md)"
+            elif [ -z "$_own" ]; then
+                _state=open
+            else
+                _state=claimed
+            fi
+            _branch=
+            [ "$_own" = mine ] && _branch=$(claims_mine_branch "$_tid")
+            [ "$_first_t" -eq 1 ] || printf ','
+            printf '\n      {"id": "%s", "state": "%s", "claim": "%s", "branch": "%s"}' \
+                "$(san "$_tid")" "$_state" "$(san "$_own")" "$(san "$_branch")"
+            _first_t=0
+        done
+        printf '\n    ]}'
+        _first_w=0
+    done
+    printf '\n  ],\n'
+    printf '  "summary": {"waves": %s, "tasks": %s, "verdicts": %s, "approved": %s, "rejected": %s, "pending": %s, "claimed": %s, "open": %s},\n' \
+        "$_board_w" "$_board_t" "$_board_v" "$_board_a" "$_board_r" \
+        "$_pending" "$_claimed" "$_board_o"
+    if [ "$profile" = full ]; then
+        _nm=$(claim_count "$st_claims_mine"); _no=$(claim_count "$st_claims_others")
+        printf '  "claims": {"mine": %s, "other": %s, "fetched": "%s"},\n' \
+            "$_nm" "$_no" "$(san "$st_claims_fetched")"
+    else
+        printf '  "claims": null,\n'
+    fi
+    printf '  "next": "%s"\n' "$(json_esc "$_board_next")"
+    printf '}\n'
+}
+
+cmd_board() {
+    _json=
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --json) _json=1; shift ;;
+            *) usage_error "board: unknown argument: $1" ;;
+        esac
+    done
+    guard_git; guard_install; guard_layout; load_manifest
+    state_reset; state_load; load_device
+    board_scan
+    if [ -n "$_json" ]; then
+        board_json
+        exit 0
+    fi
+    say "metronome board (v$version, profile=$profile)"
+    for _wd in "$root"/agents/*/; do
+        [ -d "$_wd" ] || continue
+        _wave=${_wd%/}; _wave=${_wave##*/}
+        for _tf in "$_wd"tasks/*.md; do
+            [ -f "$_tf" ] || continue
+            _tid=${_tf##*/}; _tid=${_tid%.md}
+            if [ -f "$_wd"verdicts/"$_tid".md ]; then
+                case "$(verdict_decision "$_wd"verdicts/"$_tid".md)" in
+                    approved) _st=approved ;;
+                    rejected) _st=rejected ;;
+                    *)        _st=reviewed ;;
+                esac
+            else
+                _own=$(claim_owner_for "$_tid")
+                if [ -z "$_own" ]; then _st=open
+                elif [ "$_own" = mine ]; then _st=claimed
+                else _st="claimed:$_own"
+                fi
+            fi
+            say "  $_wave/$_tid  [$_st]"
+        done
+    done
+    [ "$_board_t" -eq 0 ] && say "  (no task cards)"
+    say "summary: $_board_w wave(s), $_board_t task(s), $_board_v verdict(s), $_board_o open"
+    board_verdicts
+    if [ "$profile" = full ]; then
+        _nm=$(claim_count "$st_claims_mine"); _no=$(claim_count "$st_claims_others")
+        if [ -n "$st_claims_fetched" ]; then
+            say "claims: mine=$_nm other=$_no (fetched $st_claims_fetched)"
+        else
+            say "claims: mine=$_nm other=$_no (run: metronome task list)"
+        fi
+    fi
+    board_next
+    next "$_board_next"
+    exit 0
+}
+
+# --- task new (§6.4) --------------------------------------------------------
+template_sub() {
+    # $1 = template path, $2 = output path; substitutions via env vars tid/wave/zone
+    _tpl="$1"; _out="$2"
+    _zone_esc=$(sed_esc "$zone")
+    sed -e "s/<task-id>/$tid/g" \
+        -e "s/<wave>/$wave/g" \
+        -e "s|\(<…>\)  \(<!--\)|$_zone_esc  \2|" \
+        "$_tpl" > "$_out"
+}
+
+cmd_task_new() {
+    guard_git; guard_install; guard_layout; load_manifest
+    require_standard "task new"
+    state_reset; state_load
+    st_updated_by="task-new"
+
+    tid=; wave=; zone=
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --wave) [ $# -ge 2 ] || usage_error "task new: --wave needs a value"; wave=$2; shift 2 ;;
+            --zone) [ $# -ge 2 ] || usage_error "task new: --zone needs a value"; zone=$2; shift 2 ;;
+            --*)    usage_error "task new: unknown flag: $1" ;;
+            *)      [ -z "$tid" ] || usage_error "task new: unexpected argument: $1"; tid=$1; shift ;;
+        esac
+    done
+    [ -n "$tid" ] || usage_error "task new: <task-id> is required"
+    [ -n "$wave" ] || usage_error "task new: --wave is required"
+    [ -n "$zone" ] || usage_error "task new: --zone is required"
+    valid_id "$tid" || usage_error "task new: invalid task-id: $tid"
+    valid_id "$wave" || usage_error "task new: invalid wave: $wave"
+
+    tpl="$mroot/core/templates/task-card.md"
+    [ -f "$tpl" ] || { say "ERROR: task template missing: core/templates/task-card.md"; next "metronome upgrade <kit-dir>"; exit 1; }
+    out="agents/$wave/tasks/$tid.md"
+    if [ -f "$root/$out" ]; then
+        event_add "task new" "$tid" 0 CREATED
+        state_write
+        say "CREATED $out (exists, not overwritten)"
+        next "edit goal and DoD gates in the card, then commit and push to the main branch"
+        exit 0
+    fi
+    mkdir -p "$root/agents/$wave/tasks"
+    template_sub "$tpl" "$root/$out"
+    event_add "task new" "$tid" 0 CREATED
+    state_write
+    say "CREATED $out"
+    next "edit goal and DoD gates in the card, then commit and push to the main branch"
+    exit 0
+}
+
+# --- task take (§6.5) -------------------------------------------------------
+cmd_task_take() {
+    guard_git; guard_install; guard_layout; load_manifest
+    state_reset; state_load; load_device
+    require_full "task take"
+    require_device
+    find_python
+    require_claim_py
+
+    tid=; ttl=; branch=
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --ttl)    [ $# -ge 2 ] || usage_error "task take: --ttl needs a value"; ttl=$2; shift 2 ;;
+            --branch) [ $# -ge 2 ] || usage_error "task take: --branch needs a value"; branch=$2; shift 2 ;;
+            --*)      usage_error "task take: unknown flag: $1" ;;
+            *)        [ -z "$tid" ] || usage_error "task take: unexpected argument: $1"; tid=$1; shift ;;
+        esac
+    done
+    [ -n "$tid" ] || usage_error "task take: <task-id> is required"
+    valid_id "$tid" || usage_error "task take: invalid task-id: $tid"
+    [ -z "$ttl" ] || is_uint "$ttl" || usage_error "task take: --ttl must be a positive integer"
+    [ -n "$branch" ] || branch="agent/$dev_id/$tid"
+
+    if ! ls "$root"/agents/*/tasks/"$tid".md >/dev/null 2>&1; then
+        err "warning: task card for '$tid' not found in the working tree (advisory)"
+    fi
+
+    set -- claim --owner "$dev_id" --pc-id "$dev_id" --branch-name "$branch"
+    [ -n "$ttl" ] && set -- "$@" --ttl "$ttl"
+    set -- "$@" "$tid"
+    run_claim "$@"
+    emit_backend
+    rc=$CLAIM_RC
+    first=$(printf '%s\n' "$CLAIM_OUT" | sed -n 1p)
+    _token=; _tnow=$(now_utc)
+    case "$first" in
+        CLAIMED*)
+            _token=CLAIMED
+            claims_mine_put "$tid" "$branch" "$_tnow"
+            claims_others_remove "$tid" ;;
+        TAKEN_OVER*)
+            _token=TAKEN_OVER
+            claims_mine_put "$tid" "$branch" "$_tnow"
+            claims_others_remove "$tid" ;;
+        HELD_BY_OTHER*)
+            _token=HELD_BY_OTHER
+            claims_mine_remove "$tid"
+            _ow=$(printf '%s' "$first" | awk '{ print $3 }')
+            claims_others_put "$tid" "${_ow:-unknown}" "$_tnow" false ;;
+        CONTENDED*)
+            _token=CONTENDED ;;
+    esac
+    event_add "task take" "$tid" "$rc" "$_token"
+    st_updated_by="task-take"
+    state_write
+
+    case "$first" in
+        CLAIMED*)
+            next "git checkout -B $branch origin/main" ;;
+        TAKEN_OVER*)
+            next "continue from the checkpoint; heartbeat every ttl/2" ;;
+        HELD_BY_OTHER*)
+            next "pick another task: metronome task list" ;;
+        CONTENDED*)
+            next "retry the same command in ~10s" ;;
+        *)
+            next "inspect the error above, fix the environment, then retry: metronome task take $tid" ;;
+    esac
+    exit "$rc"
+}
+
+# --- task heartbeat (§6.6) --------------------------------------------------
+cmd_task_heartbeat() {
+    guard_git; guard_install; guard_layout; load_manifest
+    state_reset; state_load; load_device
+    require_full "task heartbeat"
+    require_device
+    find_python
+    require_claim_py
+
+    tid=; progress=
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --progress) [ $# -ge 2 ] || usage_error "task heartbeat: --progress needs a value"; progress=$2; shift 2 ;;
+            --*)        usage_error "task heartbeat: unknown flag: $1" ;;
+            *)          [ -z "$tid" ] || usage_error "task heartbeat: unexpected argument: $1"; tid=$1; shift ;;
+        esac
+    done
+    [ -n "$tid" ] || usage_error "task heartbeat: <task-id> is required"
+    valid_id "$tid" || usage_error "task heartbeat: invalid task-id: $tid"
+
+    set -- heartbeat --owner "$dev_id"
+    [ -n "$progress" ] && set -- "$@" --progress "$progress"
+    set -- "$@" "$tid"
+    run_claim "$@"
+    emit_backend
+    rc=$CLAIM_RC
+    first=$(printf '%s\n' "$CLAIM_OUT" | sed -n 1p)
+    _token=; _tnow=$(now_utc)
+    case "$first" in
+        HEARTBEAT*)
+            _token=HEARTBEAT
+            _br=$(claims_mine_branch "$tid")
+            claims_mine_put "$tid" "$_br" "$_tnow" ;;
+        HELD_BY_OTHER*)
+            _token=HELD_BY_OTHER
+            claims_mine_remove "$tid"
+            _ow=$(printf '%s' "$first" | awk '{ print $3 }')
+            claims_others_put "$tid" "${_ow:-unknown}" "$_tnow" false ;;
+        CONTENDED*)
+            _token=CONTENDED ;;
+    esac
+    event_add "task heartbeat" "$tid" "$rc" "$_token"
+    st_updated_by="task-heartbeat"
+    state_write
+
+    case "$first" in
+        HEARTBEAT*)
+            next "keep working; run metronome task heartbeat $tid again before the lease expires" ;;
+        HELD_BY_OTHER*)
+            next "pick another task: metronome task list" ;;
+        CONTENDED*)
+            next "retry the same command in ~10s" ;;
+        *)
+            next "take the task first: metronome task take $tid" ;;
+    esac
+    exit "$rc"
+}
+
+# --- task release (§6.7) ----------------------------------------------------
+cmd_task_release() {
+    guard_git; guard_install; guard_layout; load_manifest
+    state_reset; state_load; load_device
+    require_full "task release"
+    require_device
+    find_python
+    require_claim_py
+
+    [ $# -ge 1 ] || usage_error "task release: <task-id> is required"
+    tid=$1; shift
+    [ $# -eq 0 ] || usage_error "task release: unexpected argument: $1"
+    valid_id "$tid" || usage_error "task release: invalid task-id: $tid"
+
+    run_claim release --owner "$dev_id" "$tid"
+    rc=$CLAIM_RC
+    case "$CLAIM_OUT" in
+        *"already free"*) CLAIM_OUT="ALREADY_RELEASED $tid" ;;
+    esac
+    emit_backend
+    first=$(printf '%s\n' "$CLAIM_OUT" | sed -n 1p)
+    _token=; _tnow=$(now_utc)
+    case "$first" in
+        RELEASED*)
+            _token=RELEASED
+            claims_mine_remove "$tid"
+            claims_others_remove "$tid" ;;
+        ALREADY_RELEASED*)
+            _token=ALREADY_RELEASED
+            claims_mine_remove "$tid"
+            claims_others_remove "$tid" ;;
+        HELD_BY_OTHER*)
+            _token=HELD_BY_OTHER
+            claims_mine_remove "$tid"
+            _ow=$(printf '%s' "$first" | awk '{ print $3 }')
+            claims_others_put "$tid" "${_ow:-unknown}" "$_tnow" false ;;
+        CONTENDED*)
+            _token=CONTENDED ;;
+    esac
+    event_add "task release" "$tid" "$rc" "$_token"
+    st_updated_by="task-release"
+    state_write
+
+    case "$first" in
+        RELEASED*)
+            next "git push origin --delete agent/$dev_id/$tid && git branch -D agent/$dev_id/$tid" ;;
+        ALREADY_RELEASED*)
+            next "metronome task list" ;;
+        HELD_BY_OTHER*)
+            next "pick another task: metronome task list" ;;
+        CONTENDED*)
+            next "retry the same command in ~10s" ;;
+        *)
+            next "inspect the error above, then retry: metronome task release $tid" ;;
+    esac
+    exit "$rc"
+}
+
+# --- task list (§6.8) -------------------------------------------------------
+cmd_task_list() {
+    guard_git; guard_install; guard_layout; load_manifest
+    state_reset; state_load; load_device
+    require_full "task list"
+    find_python
+    require_claim_py
+
+    [ $# -eq 0 ] || usage_error "task list: takes no arguments"
+
+    run_claim list
+    emit_backend
+    rc=$CLAIM_RC
+
+    # Only a successful fetch refreshes the cache; on failure the previous
+    # claims/fetched_at are preserved (last-write-wins cache, §7.1).
+    if [ "$rc" -eq 0 ]; then
+        _lstf="$mroot/state/tmp/list.$$"
+        printf '%s\n' "$CLAIM_OUT" > "$_lstf"
+        parse_list_output "$_lstf" "$dev_id"
+        rm -f "$_lstf"
+        st_claims_fetched=$(now_utc)
+    fi
+
+    st_updated_by="task-list"
+    state_write
+
+    if [ "$rc" -eq 0 ]; then
+        next "metronome task take <task-id>"
+    else
+        next "retry later: metronome task list"
+    fi
+    exit "$rc"
+}
+
+# --- verdict new (§6.9) -----------------------------------------------------
+cmd_verdict_new() {
+    guard_git; guard_install; guard_layout; load_manifest
+    state_reset; state_load; load_device
+    require_standard "verdict new"
+    require_device
+    st_updated_by="verdict-new"
+
+    tid=; role=; sha=; wave=; tbr=
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --role)   [ $# -ge 2 ] || usage_error "verdict new: --role needs a value"; role=$2; shift 2 ;;
+            --sha)    [ $# -ge 2 ] || usage_error "verdict new: --sha needs a value"; sha=$2; shift 2 ;;
+            --wave)   [ $# -ge 2 ] || usage_error "verdict new: --wave needs a value"; wave=$2; shift 2 ;;
+            --branch) [ $# -ge 2 ] || usage_error "verdict new: --branch needs a value"; tbr=$2; shift 2 ;;
+            --*)      usage_error "verdict new: unknown flag: $1" ;;
+            *)        [ -z "$tid" ] || usage_error "verdict new: unexpected argument: $1"; tid=$1; shift ;;
+        esac
+    done
+    [ -n "$tid" ] || usage_error "verdict new: <task-id> is required"
+    valid_id "$tid" || usage_error "verdict new: invalid task-id: $tid"
+    [ -z "$wave" ] || valid_id "$wave" || usage_error "verdict new: invalid wave: $wave"
+    [ -n "$role" ] || role=Reviewer
+
+    if [ -z "$wave" ]; then
+        for _d in "$root"/agents/*/tasks; do
+            [ -f "$_d/$tid.md" ] || continue
+            _w=${_d%/*}; _w=${_w##*/}; wave=$_w; break
+        done
+    fi
+    if [ -z "$wave" ]; then
+        say "ERROR: task card for '$tid' not found"
+        next "ask the orchestrator to create the task card"
+        exit 1
+    fi
+
+    if [ -z "$sha" ]; then
+        sha=$(git rev-parse HEAD 2>/dev/null || true)
+    fi
+    if ! is_hex40 "$sha"; then
+        say "ERROR: invalid or missing commit sha (need 40 hex; got: ${sha:-empty})"
+        next "provide --sha <40hex> or commit first"
+        exit 1
+    fi
+    # Resolve the reviewed branch for the record (HANDOFF §5). Order:
+    #   --branch override -> current agent/* branch -> the agent/* branch that
+    #   actually contains the reviewed sha. Never a phantom name.
+    branch=$tbr
+    if [ -z "$branch" ]; then
+        _curbr=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)
+        branch=$_curbr
+        case "$_curbr" in
+            agent/*) : ;;
+            *)
+                _rb=$(git branch -a --contains "$sha" 2>/dev/null \
+                        | sed -e 's/^[* ]*//' -e 's#^remotes/origin/##' \
+                        | grep -E '^agent/' | sort -u | sed -n 1p)
+                if [ -n "$_rb" ]; then
+                    branch=$_rb
+                    err "note: current branch '$_curbr' is not agent/*; recording the branch that contains the reviewed sha: $_rb"
+                else
+                    err "warning: cannot determine the reviewed branch (current: '$_curbr')"
+                fi ;;
+        esac
+    fi
+
+    tpl="$mroot/core/templates/verdict.md"
+    [ -f "$tpl" ] || { say "ERROR: verdict template missing: core/templates/verdict.md"; next "metronome upgrade <kit-dir>"; exit 1; }
+    out="agents/$wave/verdicts/$tid.md"
+    if [ -f "$root/$out" ]; then
+        event_add "verdict new" "$tid" 0 CREATED
+        state_write
+        say "CREATED $out (exists, not overwritten) (sha=$sha)"
+        next "fill the gates table and APPROVE|REJECT, then commit to the task branch"
+        exit 0
+    fi
+    mkdir -p "$root/agents/$wave/verdicts"
+    _tbr="$branch"
+    [ -n "$_tbr" ] || _tbr="agent/$dev_id/$tid"
+    _tbr_esc=$(sed_esc "$_tbr")
+    _role_esc=$(sed_esc "$role")
+    _dev_esc=$(sed_esc "$dev_id")
+    # Branch substitution MUST run before the generic <task-id> rewrite: the
+    # template placeholder is 'agent/<dev-id>/<task-id>-<topic>', so replacing
+    # <task-id> first would break this pattern (the phantom-branch bug).
+    sed -e "s|agent/<dev-id>/<task-id>-<topic>|$_tbr_esc|g" \
+        -e "s|<task-id>|$tid|g" \
+        -e "s|:\*\* <…>|:** $_role_esc $_dev_esc|" \
+        -e "s|<40hex>|$sha|g" \
+        "$tpl" > "$root/$out"
+    event_add "verdict new" "$tid" 0 CREATED
+    state_write
+    say "CREATED $out (sha=$sha)"
+    next "fill the gates table and APPROVE|REJECT, then commit to the task branch"
+    exit 0
+}
+
+# --- merge (§6.10) ----------------------------------------------------------
+find_wave() {
+    _tid="$1"
+    _w=
+    for _d in "$root"/agents/*/tasks; do
+        [ -f "$_d/$_tid.md" ] || continue
+        _w=${_d%/*}; _w=${_w##*/}; break
+    done
+    printf '%s' "$_w"
+}
+
+# Merge failure: journal the attempt unless this is --dry-run (§6.10).
+merge_abort() { # message next
+    if [ -z "$dry" ]; then
+        event_add "merge" "$tid" 1 ""
+        st_updated_by="merge"
+        state_write
+    fi
+    say "ERROR: $1"
+    next "$2"
+    exit 1
+}
+
+cmd_merge() {
+    guard_git; guard_install; guard_layout; load_manifest
+    state_reset; state_load; load_device
+    require_standard "merge"
+    st_updated_by="merge"
+
+    tid=; base=; tbranch=; dry=
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --base)   [ $# -ge 2 ] || usage_error "merge: --base needs a value"; base=$2; shift 2 ;;
+            --branch) [ $# -ge 2 ] || usage_error "merge: --branch needs a value"; tbranch=$2; shift 2 ;;
+            --dry-run) dry=1; shift ;;
+            --*)      usage_error "merge: unknown flag: $1" ;;
+            *)        [ -z "$tid" ] || usage_error "merge: unexpected argument: $1"; tid=$1; shift ;;
+        esac
+    done
+    [ -n "$tid" ] || usage_error "merge: <task-id> is required"
+    valid_id "$tid" || usage_error "merge: invalid task-id: $tid"
+
+    # Resolve base branch first: it is needed for the ALREADY_MERGED check, which
+    # runs before the task branch is required.
+    if [ -z "$base" ]; then
+        _h=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || true)
+        base=${_h#origin/}
+        if [ -z "$base" ] || ! git rev-parse --verify --quiet "$base" >/dev/null 2>&1; then
+            base=main
+        fi
+    fi
+    if ! git rev-parse --verify --quiet "$base" >/dev/null 2>&1; then
+        merge_abort "cannot resolve the base branch (use --base <name>)" \
+            "rerun with --base <branch>"
+    fi
+
+    # Already merged? Checked before branch resolution: after a successful merge
+    # HEAD sits on base, outside agent/*, and must still answer ALREADY_MERGED.
+    # Match the generated subject prefix exactly; a substring check would treat
+    # an unrelated "re-merge(t1)" commit as an already-landed task.
+    if git log --format=%s "$base" 2>/dev/null \
+            | awk -v s="merge($tid)" '
+                substr($0, 1, length(s)) == s &&
+                (length($0) == length(s) || substr($0, length(s) + 1, 1) == ":") { found = 1 }
+                END { exit !found }'; then
+        if [ -z "$dry" ]; then
+            event_add "merge" "$tid" 0 ALREADY_MERGED
+            state_write
+        fi
+        say "ALREADY_MERGED $tid -> $base"
+        next "metronome task release $tid"
+        exit 0
+    fi
+
+    # Resolve task branch.
+    if [ -z "$tbranch" ]; then
+        _cur=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)
+        case "$_cur" in agent/*) tbranch=$_cur ;; esac
+    fi
+    if [ -z "$tbranch" ]; then
+        merge_abort "cannot resolve the task branch (use --branch <name>)" \
+            "rerun on the task branch or pass --branch <name>"
+    fi
+
+    wave=$(find_wave "$tid")
+    vfile=$([ -n "$wave" ] && printf 'agents/%s/verdicts/%s.md' "$wave" "$tid" || printf '')
+
+    [ -n "$dry" ] && say "merge plan: task=$tid branch=$tbranch base=$base wave=${wave:-?}"
+
+    # 1. clean worktree
+    if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
+        merge_abort "working tree is not clean" "commit or stash your changes"
+    fi
+
+    # 2. verdict present + APPROVE
+    if [ -z "$vfile" ] || [ ! -f "$root/$vfile" ]; then
+        merge_abort "verdict for '$tid' not found (agents/<wave>/verdicts/$tid.md)" \
+            "metronome verdict new $tid"
+    fi
+    _dec_lines=$(verdict_decision_lines "$root/$vfile")
+    _decision=$(printf '%s\n' "$_dec_lines" | sed -n '1p')
+    _n_decisions=$(printf '%s\n' "$_dec_lines" | awk 'NF { n++ } END { print n + 0 }')
+    if [ "$_n_decisions" -ne 1 ]; then
+        merge_abort "verdict must contain exactly one decision line (found $_n_decisions)" \
+            "fix the verdict decision line, then re-run: metronome verdict new $tid"
+    fi
+    case "$(verdict_decision_line "$_decision")" in
+        pending) merge_abort "verdict decision is not filled (APPROVE or REJECT)" \
+            "fill the decision line, then re-run: metronome verdict new $tid" ;;
+        rejected) merge_abort "verdict decision is REJECT" \
+            "resolve the review findings, then re-run: metronome verdict new $tid" ;;
+    esac
+    vsha=$(grep -oE '[0-9a-f]{40}' "$root/$vfile" 2>/dev/null | sed -n 1p || true)
+    head_sha=$(git rev-parse "$tbranch" 2>/dev/null || true)
+    if [ -z "$vsha" ]; then
+        merge_abort "verdict has no 40-hex commit sha" "re-run: metronome verdict new $tid"
+    fi
+    if [ "$vsha" != "$head_sha" ]; then
+        if git merge-base --is-ancestor "$vsha" "$head_sha" 2>/dev/null; then
+            # Only verdict metadata (agents/) may be committed after the reviewed sha.
+            _after=$(git diff --name-only "$vsha" "$head_sha" -- . ':(exclude)agents' 2>/dev/null | sed -n 1p)
+            if [ -n "$_after" ]; then
+                merge_abort "branch has commits after the reviewed sha touching non-agent paths (first: $_after)" \
+                    "re-run: metronome verdict new $tid on the current HEAD"
+            fi
+        else
+            merge_abort "verdict sha (${vsha}) is not part of branch HEAD (${head_sha:-none})" \
+                "push the reviewed branch or re-run: metronome verdict new $tid"
+        fi
+    fi
+
+    sha8=$(printf '%.8s' "$head_sha")
+    msg="merge($tid): $tbranch @$sha8 (verdict: $vfile)"
+
+    if [ -n "$dry" ]; then
+        say "  fetch origin $base"
+        say "  checkout $base"
+        say "  merge --squash $tbranch"
+        say "  verify squash diff == reviewed diff (excluding agents/)"
+        say "  commit -m \"$msg\""
+        say "  push origin $base"
+        say "MERGED $tid -> $base (dry-run, squash @$sha8)"
+        next "metronome task release $tid"
+        exit 0
+    fi
+
+    i=0
+    while [ "$i" -lt 3 ]; do
+        i=$((i + 1))
+        git fetch --quiet origin "$base" 2>/dev/null \
+            || merge_abort "git fetch failed" "check network and retry: metronome merge $tid"
+        git checkout --quiet "$base" 2>/dev/null \
+            || merge_abort "checkout $base failed" "resolve manually"
+        [ "$i" -gt 1 ] && git reset --hard --quiet "origin/$base" 2>/dev/null || true
+        _base_before=$(git rev-parse HEAD 2>/dev/null || true)
+        [ -n "$_base_before" ] || merge_abort "cannot resolve base HEAD" "resolve manually"
+        _mb=$(git merge-base "$_base_before" "$tbranch" 2>/dev/null || true)
+        [ -n "$_mb" ] || merge_abort "cannot find merge-base with $tbranch" "resolve manually"
+        # The reviewed diff is the verdict sha against its merge-base; agents/ is
+        # verdict metadata, not reviewed content.
+        _want=$(git diff --binary "$_mb" "$vsha" -- . ':(exclude)agents' 2>/dev/null \
+            | git patch-id --stable 2>/dev/null | awk '{print $1}' | sed -n 1p)
+        if ! git merge --squash --quiet "$tbranch" 2>/dev/null; then
+            merge_abort "merge --squash hit conflicts" "resolve conflicts, commit, push manually"
+        fi
+        if ! git commit --quiet -m "$msg" 2>/dev/null; then
+            merge_abort "squash commit failed (nothing to commit?)" "inspect the branch and retry"
+        fi
+        _got=$(git diff --binary "$_base_before" HEAD -- . ':(exclude)agents' 2>/dev/null \
+            | git patch-id --stable 2>/dev/null | awk '{print $1}' | sed -n 1p)
+        if [ "$_want" != "$_got" ]; then
+            git reset --hard --quiet "$_base_before" 2>/dev/null || true
+            merge_abort "squashed content differs from the reviewed diff" \
+                "re-run: metronome verdict new $tid on the merged content"
+        fi
+        if git push --quiet origin "$base" 2>/dev/null; then
+            event_add "merge" "$tid" 0 MERGED
+            state_write
+            say "MERGED $tid -> $base (squash @$sha8)"
+            next "metronome task release $tid"
+            exit 0
+        fi
+    done
+    event_add "merge" "$tid" 3 CONTENDED
+    state_write
+    say "CONTENDED $tid after 3 attempts"
+    next "retry the same command in ~10s"
+    exit 3
+}
+
+# --- lang (§6.11) -----------------------------------------------------------
+cmd_lang() {
+    guard_git; guard_install; load_manifest
+    l=${1:-}
+    [ $# -le 1 ] || usage_error "lang: takes at most one argument"
+    if [ -n "$l" ]; then
+        valid_lang "$l" || usage_error "lang: invalid language token: $l"
+        if [ "$l" = "$lang" ]; then
+            say "lang: $l (docs: $SELF_NS/docs/$l)"
+            next "-"
+            exit 0
+        fi
+        say "lang: $lang (docs: $SELF_NS/docs/$lang)"
+        next "sh <kit-checkout>/install.sh update $root lang=$l"
+        exit 0
+    fi
+    if [ -d "$mroot/docs/$lang" ]; then
+        say "lang: $lang (docs: .metronome/docs/$lang)"
+        next "-"
+        exit 0
+    fi
+    say "lang: $lang (docs: .metronome/docs/$lang) - missing"
+    not_ready "docs/$lang not found"
+    next "sh <kit-checkout>/install.sh update $root lang=$lang"
+    exit 4
+}
+
+# --- upgrade (§6.12) --------------------------------------------------------
+cmd_upgrade() {
+    guard_git; guard_install; load_manifest
+    kitdir=${1:-${METRONOME_KIT_DIR:-}}
+    [ $# -le 1 ] || usage_error "upgrade: takes at most one argument"
+    if [ -z "$kitdir" ]; then
+        not_ready "metronome kit location unknown"
+        next "metronome upgrade <kit-dir>  (or: export METRONOME_KIT_DIR=<kit-dir>)"
+        exit 4
+    fi
+    if [ ! -f "$kitdir/install.sh" ] || [ ! -d "$kitdir/kit" ]; then
+        not_ready "not a metronome kit: $kitdir"
+        next "metronome upgrade <kit-dir>"
+        exit 4
+    fi
+
+    _log="$mroot/state/tmp/upgrade.$$"
+    mkdir -p "$mroot/state/tmp"
+    set +e
+    sh "$kitdir/install.sh" update "$root" > "$_log"
+    rc=$?
+    set -e
+    # The installer prints its own next: line; this command promises exactly one.
+    grep -v '^next:' "$_log" || true
+    rm -f "$_log"
+    if [ "$rc" -eq 0 ]; then
+        load_manifest
+        state_reset; state_load; load_device
+        st_updated_by=upgrade; st_install=true; st_repo=true
+        event_add "upgrade" "" 0 READY
+        state_write
+        say "READY"
+        next "metronome doctor"
+        exit 0
+    fi
+    state_reset; state_load
+    st_updated_by=upgrade
+    event_add "upgrade" "" "$rc" ""
+    state_write
+    say "ERROR: upgrade failed (installer rc=$rc)"
+    next "review the installer output above, then retry: metronome upgrade $kitdir"
+    exit 1
+}
+
+# --- init: device identity + PROJECT.md auto-fill ---------------------------
+# Ids look like brisk-otter-42: readable, ASCII, valid_id-compatible. Entropy
+# comes from awk (POSIX has no $RANDOM); in `full` a collision against the
+# registry regenerates. Email is optional (doctor does not block on it).
+ID_ADJ="brisk calm clever eager fair gentle happy lucky merry swift"
+ID_NOUN="otter panda falcon badger tiger koala heron lynx moose raven"
+
+gen_device_id() { # [nonce]
+    awk -v nonce="${1:-0}" -v pid="$$" -v t="$(date +%s)" \
+        -v adj="$ID_ADJ" -v noun="$ID_NOUN" '
+        BEGIN {
+            srand(pid + t + nonce * 7919)
+            na = split(adj, a, " "); nn = split(noun, n, " ")
+            printf "%s-%s-%02d\n", a[1 + int(rand() * na)], n[1 + int(rand() * nn)], int(rand() * 100)
+        }'
+}
+
+id_registered() { # id
+    [ "$profile" = full ] || return 1
+    [ -f "$mroot/config/dev-ids.txt" ] || return 1
+    awk -v id="$1" '$1 == id { found = 1 } END { exit(found ? 0 : 1) }' \
+        "$mroot/config/dev-ids.txt"
+}
+
+new_device_id() {
+    _tries=0
+    while [ "$_tries" -lt 50 ]; do
+        _cand=$(gen_device_id "$_tries")
+        if ! id_registered "$_cand"; then
+            printf '%s' "$_cand"
+            return 0
+        fi
+        _tries=$((_tries + 1))
+    done
+    printf 'device-%s-%s' "$(date +%s)" "$$"
+}
+
+resolve_email() {
+    _em=$(device_get email)
+    [ -n "$_em" ] || _em=$(git config --get user.email 2>/dev/null || true)
+    [ -n "$_em" ] || _em=$(git config --global --get user.email 2>/dev/null || true)
+    if [ -z "$_em" ] && [ -t 0 ]; then
+        printf 'email (optional, Enter to skip): ' >&2
+        read -r _em || _em=
+    fi
+    printf '%s' "$_em"
+}
+
+write_device_file() { # id email
+    mkdir -p "$mroot/config"
+    {
+        printf '# Device identity. Local file: do not commit (ignored by .metronome/.gitignore).\n'
+        printf 'id=%s\n' "$1"
+        printf 'email=%s\n' "$2"
+    } > "$mroot/config/device"
+}
+
+register_dev_id() { # id
+    [ "$profile" = full ] || return 0
+    [ -f "$mroot/config/dev-ids.txt" ] || return 0
+    if id_registered "$1"; then return 0; fi
+    printf '%s  %s\n' "$1" "device (metronome init)" >> "$mroot/config/dev-ids.txt"
+    say "  dev-id: added to config/dev-ids.txt"
+}
+
+project_branch() {
+    _b=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)
+    _b=${_b#origin/}
+    [ -n "$_b" ] || _b=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)
+    case "$_b" in ''|HEAD) _b=main ;; esac
+    printf '%s' "$_b"
+}
+
+detect_stack() {
+    _p_install="(not detected)"
+    _p_run="(not detected)"
+    _p_test="(not detected)"
+    _p_lint="(not detected)"
+    if [ -f "$root/package.json" ]; then
+        _pm=npm
+        [ -f "$root/pnpm-lock.yaml" ] && _pm=pnpm
+        [ -f "$root/yarn.lock" ] && _pm=yarn
+        [ -f "$root/bun.lockb" ] && _pm=bun
+        _p_install="$_pm install"
+        _p_run="$_pm run dev"
+        if grep -q '"test"' "$root/package.json" 2>/dev/null; then _p_test="$_pm test"; fi
+        if grep -q '"lint"' "$root/package.json" 2>/dev/null; then _p_lint="$_pm run lint"; fi
+        if grep -q '"build"' "$root/package.json" 2>/dev/null; then _p_run="$_pm run build"; fi
+        return 0
+    fi
+    if [ -f "$root/pyproject.toml" ] || [ -f "$root/pytest.ini" ] || [ -f "$root/tox.ini" ]; then
+        _p_install="pip install -e .  (or: uv sync)"
+        _p_run="python -m <module>"
+        _p_test="pytest"
+        _p_lint="ruff check ."
+        return 0
+    fi
+    if [ -f "$root/requirements.txt" ]; then
+        _p_install="pip install -r requirements.txt"
+        _p_test="pytest"
+        return 0
+    fi
+    if [ -f "$root/go.mod" ]; then
+        _p_install="go mod download"
+        _p_run="go build ./..."
+        _p_test="go test ./..."
+        _p_lint="go vet ./..."
+        return 0
+    fi
+    if [ -f "$root/Cargo.toml" ]; then
+        _p_install="cargo build"
+        _p_run="cargo run"
+        _p_test="cargo test"
+        _p_lint="cargo clippy -- -D warnings"
+        return 0
+    fi
+    if [ -f "$root/composer.json" ]; then
+        _p_install="composer install"
+        _p_test="vendor/bin/phpunit"
+        return 0
+    fi
+    if [ -f "$root/Makefile" ]; then
+        _p_install="make"
+        _p_run="make"
+        _p_test="make test"
+        return 0
+    fi
+}
+
+fill_project_md() {
+    _p="$mroot/PROJECT.md"; _t="$mroot/core/templates/PROJECT.md"
+    if [ "$fill_force" != 1 ] && [ -f "$_p" ] && [ -f "$_t" ]; then
+        if [ "$(cat "$_p")" != "$(cat "$_t")" ]; then
+            say "  PROJECT.md: kept (already filled)"
+            return 0
+        fi
+    fi
+    [ -f "$_p" ] || { [ -f "$_t" ] && cp "$_t" "$_p"; }
+    [ -f "$_p" ] || { say "  PROJECT.md: missing (no template)"; return 0; }
+    if [ "$fill_force" = 1 ]; then
+        cp "$_p" "$_p.bak"
+        say "  PROJECT.md: backup at PROJECT.md.bak"
+    fi
+    # Re-running --project must not stack copies of the auto block: drop the
+    # previous block (up to the next '## ' heading, if any) before re-appending.
+    if grep -qF '## Auto-filled by metronome init' "$_p" 2>/dev/null; then
+        _tmp="$_p.tmp.$$"
+        awk '
+            /^## Auto-filled by metronome init/ { skip = 1; next }
+            skip == 1 && /^## / { skip = 0 }
+            skip == 0 { print }
+        ' "$_p" > "$_tmp"
+        mv "$_tmp" "$_p"
+    fi
+    detect_stack
+    _br=$(project_branch)
+    _prot="$_br"
+    [ "$profile" = full ] && _prot="$_br claims"
+    _name=${root##*/}
+    {
+        printf '\n'
+        printf '%s\n' '## Auto-filled by metronome init (review and refine)'
+        printf '\n'
+        printf '%s\n' "- **Project name:** $_name"
+        printf '%s\n' "- **Main branch:** $_br"
+        printf '%s\n' "- **Protected branches:** $_prot"
+        printf '%s\n' "- **Install dependencies:** $_p_install"
+        printf '%s\n' "- **Run/build:** $_p_run"
+        printf '%s\n' "- **Tests:** $_p_test"
+        printf '%s\n' "- **Lint/format:** $_p_lint"
+        printf '%s\n' "- **Acceptance gate:** $_p_test -> rc 0"
+        printf '%s\n' '- **Where task cards live:** agents/<wave>/tasks/<task-id>.md'
+    } >> "$_p"
+    say "  PROJECT.md: filled ($_p_test; gate: $_p_test rc 0)"
+}
+
+cmd_init() {
+    guard_git; guard_install; guard_layout; load_manifest
+    state_reset; state_load; load_device
+    mkdir -p "$mroot/state" "$mroot/config"
+    # A clone made from a Windows commit may carry 100644 on the CLI and hooks.
+    # Restore the executable bit locally (harmless where it is already set).
+    chmod +x "$mroot/metronome" 2>/dev/null || true
+    for _h in "$mroot/core/hooks/"*; do
+        [ -f "$_h" ] && chmod +x "$_h" 2>/dev/null || true
+    done
+
+    want_id=; want_email=; fill_force=0; do_fill=1; run_doctor=1; change_force=0
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --id)      [ $# -ge 2 ] || usage_error "init: --id requires a value"
+                       want_id=$2; shift ;;
+            --id=*)    want_id=${1#--id=} ;;
+            --email)   [ $# -ge 2 ] || usage_error "init: --email requires a value"
+                       want_email=$2; shift ;;
+            --email=*) want_email=${1#--email=} ;;
+            --project) fill_force=1; do_fill=1 ;;
+            --no-fill) do_fill=0 ;;
+            --force)   change_force=1 ;;
+            --no-doctor) run_doctor=0 ;;
+            *) usage_error "init: unknown option: $1" ;;
+        esac
+        shift
+    done
+
+    if [ -n "$want_id" ]; then
+        valid_id "$want_id" || usage_error "init: invalid id: $want_id (use [A-Za-z0-9._-], start with a letter/digit)"
+    fi
+
+    _id=$dev_id
+    if [ -n "$_id" ]; then
+        if [ -n "$want_id" ] && [ "$want_id" != "$_id" ]; then
+            if [ "$change_force" = 1 ]; then
+                _id=$want_id
+            else
+                say "device: kept $_id (use --force to change it to $want_id)"
+            fi
+        fi
+    else
+        _id=$want_id
+        [ -n "$_id" ] || _id=$(new_device_id)
+    fi
+
+    _email=$dev_email
+    if [ -n "$want_email" ]; then
+        _email=$want_email
+    elif [ -z "$_email" ]; then
+        _email=$(resolve_email)
+    fi
+
+    _cur_id=$(device_get id)
+    _cur_email=$(device_get email)
+    if [ ! -f "$mroot/config/device" ] || [ "$_cur_id" != "$_id" ] || [ "$_cur_email" != "$_email" ]; then
+        write_device_file "$_id" "$_email"
+        if [ -n "$_email" ]; then
+            say "device: $_id (email: $_email)"
+        else
+            say "device: $_id (no email detected; set email= in .metronome/config/device)"
+        fi
+    else
+        say "device: $_id (unchanged)"
+    fi
+    register_dev_id "$_id"
+
+    # A fresh clone has no local core.hooksPath; set it only when it is free.
+    _hp=$(git config --get core.hooksPath 2>/dev/null || true)
+    if [ -z "$_hp" ] && [ -d "$mroot/core/hooks" ]; then
+        if git config core.hooksPath "$SELF_NS/core/hooks"; then
+            say "hooks: core.hooksPath set to $SELF_NS/core/hooks"
+        fi
+    elif [ "$_hp" != "$SELF_NS/core/hooks" ]; then
+        say "hooks: kept foreign core.hooksPath ($_hp); doctor will flag it"
+    fi
+
+    if [ "$do_fill" = 1 ]; then fill_project_md; fi
+
+    if [ "$run_doctor" = 1 ]; then
+        cmd_doctor
+    fi
+    next "metronome doctor"
+    exit 0
+}
+
+# --- help / version (§6.13) -------------------------------------------------
+cmd_help() {
+    cat <<'EOF'
+usage: metronome <command> [args]
+
+Commands:
+  start                          session entry: state + next step
+  doctor                         full readiness diagnosis (gate)
+  init [--id <id>] [--email <e>] [--project] [--force]
+                                 set up this device: config/device + PROJECT.md
+                                 auto-fill, then doctor (idempotent)
+  status                         installation snapshot (no network)
+  board [--json]                 wave board: tasks, verdicts, cached claims
+                                 (--json: pure JSON on rc 0 for scripts)
+  task new <task-id> --wave <wave> --zone <zone>
+                                 create a task card (standard+)
+  task take <task-id> [--ttl <s>] [--branch <name>]
+                                 claim a task atomically (full)
+  task heartbeat <task-id> [--progress <text>]
+                                 renew the lease + checkpoint (full)
+  task release <task-id>         release a task (full)
+  task list                      list active leases (full)
+  verdict new <task-id> [--role <r>] [--sha <sha>] [--wave <wave>] [--branch <b>]
+                                 create a verdict card (standard+)
+  merge <task-id> [--base <b>] [--branch <b>] [--dry-run]
+                                 serialized squash-merge (standard+)
+  lang [<l>]                     show / switch the target language set
+  upgrade [<kit-dir>]            update the install from a kit checkout
+  --help                         print this help
+  --version                      print the metronome version
+
+Return codes: 0 OK, 1 ERROR, 2 HELD, 3 CONTENDED, 4 NOT_READY, 64 USAGE.
+Every human-facing call prints a final line: next: <action>
+`board --json` prints pure JSON and carries the action in its "next" field.
+
+Example:
+  $ metronome task take wave2-bakeoff
+  CLAIMED wave2-bakeoff by pc-01
+  next: git checkout -B agent/pc-01/wave2-bakeoff origin/main
+EOF
+    next "metronome start"
+    exit 0
+}
+
+cmd_version() {
+    root=$(git rev-parse --show-toplevel 2>/dev/null || true)
+    [ -n "$root" ] && mroot="$root/$SELF_NS"
+    v=0.0.0
+    if [ -n "$mroot" ] && [ -f "$mroot/manifest.txt" ]; then
+        v=$(sed -n 's/^version=//p' "$mroot/manifest.txt" 2>/dev/null | sed -n 1p)
+        [ -n "$v" ] || v=0.0.0
+    fi
+    say "metronome $v"
+    next "-"
+    exit 0
+}
+
+# --- dispatch ---------------------------------------------------------------
+[ $# -ge 1 ] || { err "metronome: missing command"; next "metronome --help"; exit 64; }
+
+_cmd=$1; shift
+
+case "$_cmd" in
+    --help|-h)  cmd_help ;;
+    --version|-V) cmd_version ;;
+    start)      cmd_start ;;
+    doctor)     cmd_doctor ;;
+    init)       cmd_init "$@" ;;
+    status)     cmd_status ;;
+    board)      cmd_board "$@" ;;
+    task)
+        [ $# -ge 1 ] || usage_error "task: missing action (new|take|heartbeat|release|list)"
+        _act=$1; shift
+        case "$_act" in
+            new)       cmd_task_new "$@" ;;
+            take)      cmd_task_take "$@" ;;
+            heartbeat) cmd_task_heartbeat "$@" ;;
+            release)   cmd_task_release "$@" ;;
+            list)      cmd_task_list "$@" ;;
+            *)         usage_error "task: unknown action: $_act" ;;
+        esac ;;
+    verdict)
+        [ $# -ge 1 ] || usage_error "verdict: missing action (new)"
+        _act=$1; shift
+        case "$_act" in
+            new) cmd_verdict_new "$@" ;;
+            *)   usage_error "verdict: unknown action: $_act" ;;
+        esac ;;
+    merge)   cmd_merge "$@" ;;
+    lang)    cmd_lang "$@" ;;
+    upgrade) cmd_upgrade "$@" ;;
+    *)       usage_error "unknown command: $_cmd" ;;
+esac
