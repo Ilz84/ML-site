@@ -255,6 +255,34 @@ footer {
   opacity: 0.85;
 }
 
+/* Переключатель анимации перехода */
+.transition-toggle {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 50;
+  border: 1px solid #1f6f47;
+  background: #0b1812dd;
+  color: #9fffbd;
+  font-family: inherit;
+  font-size: 0.78rem;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.transition-toggle:hover {
+  opacity: 1;
+  border-color: #34e784;
+  box-shadow: 0 0 12px #29ff8b55;
+}
+
+.transition-toggle:focus-visible {
+  outline: 2px solid #34e784;
+  outline-offset: 2px;
+}
+
 @media (max-width: 860px) {
   .grid {
     grid-template-columns: 1fr;

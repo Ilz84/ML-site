@@ -1,5 +1,6 @@
 (() => {
   const DURATION = 2500; // 2.5 сек
+  const SKIP_KEY = "zenml.skipTransition";
   const chars = "ё@#$%^&*<>1234567890アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン";
   let overlay, canvas, ctx, cols, drops, animationId, timerId;
 
@@ -8,6 +9,14 @@
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     );
+  }
+
+  function skipEnabled() {
+    try {
+      return localStorage.getItem(SKIP_KEY) === "1";
+    } catch (e) {
+      return false;
+    }
   }
 
   function ensureOverlay() {
@@ -73,8 +82,8 @@
   }
 
   function startTransition(url) {
-    // Доступность: при reduced-motion не показываем длинную анимацию.
-    if (prefersReducedMotion()) {
+    // Доступность и пользовательский выбор: без длинной анимации.
+    if (prefersReducedMotion() || skipEnabled()) {
       window.location.href = url;
       return;
     }
@@ -118,4 +127,38 @@
     if (e.persisted) resetOverlay();
   });
   window.addEventListener("pagehide", resetOverlay);
+
+  // Переключатель «анимация перехода / без анимации» с сохранением
+  // выбора в localStorage. По умолчанию — анимация включена.
+  function initToggle() {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "transition-toggle";
+
+    function paint() {
+      const on = skipEnabled();
+      btn.setAttribute("aria-pressed", String(on));
+      btn.textContent = on ? "Анимация: выкл" : "Анимация: вкл";
+      btn.title = "Включить или выключить матричную анимацию перехода";
+    }
+
+    btn.addEventListener("click", () => {
+      try {
+        if (skipEnabled()) localStorage.removeItem(SKIP_KEY);
+        else localStorage.setItem(SKIP_KEY, "1");
+      } catch (e) {
+        /* localStorage недоступен — переключатель работает только на сессию */
+      }
+      paint();
+    });
+
+    paint();
+    document.body.appendChild(btn);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initToggle);
+  } else {
+    initToggle();
+  }
 })();
