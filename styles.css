@@ -723,3 +723,8 @@ footer {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.bridge-block .bridge-text {
+  margin: 0 0 10px;
+  color: #93d8ad;
+}
