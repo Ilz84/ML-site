@@ -1,7 +1,14 @@
 (() => {
   const DURATION = 2500; // 2.5 сек
   const chars = "ё@#$%^&*<>1234567890アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン";
-  let overlay, canvas, ctx, cols, drops, animationId;
+  let overlay, canvas, ctx, cols, drops, animationId, timerId;
+
+  function prefersReducedMotion() {
+    return (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
 
   function ensureOverlay() {
     if (document.getElementById("matrix-transition")) return;
@@ -52,7 +59,27 @@
     animationId = requestAnimationFrame(draw);
   }
 
+  // Сбрасывает оверлей и блокировку скролла. Нужен при возврате из bfcache,
+  // при отмене перехода и перед стартом нового.
+  function resetOverlay() {
+    cancelAnimationFrame(animationId);
+    if (timerId) {
+      clearTimeout(timerId);
+      timerId = null;
+    }
+    const el = document.getElementById("matrix-transition");
+    if (el) el.classList.remove("active");
+    document.body.style.overflow = "";
+  }
+
   function startTransition(url) {
+    // Доступность: при reduced-motion не показываем длинную анимацию.
+    if (prefersReducedMotion()) {
+      window.location.href = url;
+      return;
+    }
+
+    resetOverlay();
     ensureOverlay();
     overlay = document.getElementById("matrix-transition");
     canvas = overlay.querySelector("canvas");
@@ -63,7 +90,8 @@
     document.body.style.overflow = "hidden";
     draw();
 
-    setTimeout(() => {
+    timerId = setTimeout(() => {
+      timerId = null;
       cancelAnimationFrame(animationId);
       window.location.href = url;
     }, DURATION);
@@ -72,11 +100,22 @@
   // Делегирование: работает и для ссылок, созданных динамически (визард)
   document.addEventListener("click", (e) => {
     if (!(e.target instanceof Element)) return;
+    // Не перехватываем модифицированные клики и не-левую кнопку,
+    // чтобы открытие в новой вкладке/окне работало штатно.
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const link = e.target.closest("a[data-transition='matrix']");
     if (!link) return;
+    if (link.target === "_blank" || link.hasAttribute("download")) return;
     const href = link.getAttribute("href");
     if (!href || href.startsWith("http") || href.startsWith("#")) return;
     e.preventDefault();
     startTransition(href);
   });
+
+  // Возврат «Назад» из bfcache не должен оставлять активный оверлей
+  // и заблокированный скролл.
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) resetOverlay();
+  });
+  window.addEventListener("pagehide", resetOverlay);
 })();
