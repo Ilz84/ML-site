@@ -82,6 +82,7 @@
         {
           key: "A",
           label: "Категорию: спам/не спам, болезнь/здоров",
+          pillars: ["supervised", "semisupervised", "selfsupervised", "finetuning"],
           terms: ["classification", "metrics"],
           recipe: "Определите тип классификации (бинарная / многоклассовая) и дисбаланс классов.",
           next: "dtype",
@@ -89,6 +90,7 @@
         {
           key: "B",
           label: "Число: цену, спрос, вероятность",
+          pillars: ["supervised", "semisupervised", "selfsupervised", "finetuning"],
           terms: ["regression", "loss-function"],
           recipe: "Начните с простого базлайна (линейная регрессия, дерево) и лишь затем усложняйте.",
           next: "dtype",
@@ -96,18 +98,21 @@
         {
           key: "C",
           label: "Структуру: кластеры, аномалии, главные факторы",
+          pillars: ["unsupervised", "semisupervised", "selfsupervised", "colearning"],
           terms: ["clustering", "dimensionality-reduction"],
           next: "dtype",
         },
         {
           key: "D",
           label: "Действия: стратегию поведения агента",
+          pillars: ["reinforcement"],
           terms: ["agent-reward", "hyperparameters"],
           next: "dtype",
         },
         {
           key: "E",
           label: "Улучшенную версию уже существующей модели",
+          pillars: ["finetuning", "colearning", "ensemble", "selfsupervised"],
           terms: ["hyperparameters", "overfitting"],
           next: "dtype",
         },
@@ -119,24 +124,28 @@
         {
           key: "A",
           label: "Таблицы: строки-объекты, колонки-признаки",
+          pillars: ["supervised", "semisupervised", "unsupervised", "selfsupervised", "reinforcement", "ensemble"],
           terms: ["features", "train-test-split"],
           recipe: "Для табличных данных сильный базлайн — градиентный бустинг или логистическая регрессия.",
         },
         {
           key: "B",
           label: "Текст",
+          pillars: ["supervised", "semisupervised", "selfsupervised", "finetuning", "colearning", "ensemble"],
           terms: ["generalization", "finetuning"],
           recipe: "При малом числе меток в тексте почти всегда выигрывает fine-tuning предобученной модели.",
         },
         {
           key: "C",
           label: "Изображения, аудио, видео",
+          pillars: ["supervised", "semisupervised", "selfsupervised", "finetuning", "colearning", "ensemble", "reinforcement"],
           terms: ["features", "finetuning"],
           recipe: "Для изображений и аудио стандартный путь — предобученная сеть + тонкая донастройка.",
         },
         {
           key: "D",
           label: "Временной ряд",
+          pillars: ["supervised", "semisupervised", "unsupervised", "selfsupervised", "finetuning", "ensemble", "reinforcement"],
           terms: ["regression", "data-drift"],
           recipe: "Валидируйте по времени без подглядывания в будущее и следите за дрейфом данных.",
         },
@@ -237,7 +246,13 @@
     if (step) {
       elProgress.textContent = `шаг ${state.path.length + 1} / 3`;
       elQuestion.textContent = step.question;
-      step.choices.forEach((choice) => {
+      // Ветвление: на шагах 2–3 показываем только варианты, осмысленные
+      // для столпа, выбранного на шаге 1.
+      const chosenPillar = state.path[0] ? state.path[0].pillar : null;
+      const choices = chosenPillar
+        ? step.choices.filter((c) => !c.pillars || c.pillars.includes(chosenPillar))
+        : step.choices;
+      choices.forEach((choice) => {
         const btn = document.createElement("button");
         btn.className = "choice-btn";
         const key = document.createElement("span");
