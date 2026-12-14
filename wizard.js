@@ -214,6 +214,63 @@
 
   const state = { path: [] };
 
+  const STORAGE_KEY = "zenml.wizard.path";
+
+  function serializePath() {
+    return state.path.map((choice, i) => ({
+      step: i === 0 ? "data" : state.path[i - 1].next,
+      key: choice.key,
+    }));
+  }
+
+  function savePath() {
+    try {
+      if (!state.path.length) {
+        sessionStorage.removeItem(STORAGE_KEY);
+      } else {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(serializePath()));
+      }
+    } catch (e) {
+      /* sessionStorage может быть недоступен — работаем без сохранения */
+    }
+  }
+
+  function restorePath() {
+    let raw;
+    try {
+      raw = sessionStorage.getItem(STORAGE_KEY);
+    } catch (e) {
+      return;
+    }
+    if (!raw) return;
+    let saved;
+    try {
+      saved = JSON.parse(raw);
+    } catch (e) {
+      return;
+    }
+    if (!Array.isArray(saved) || saved.length === 0) return;
+
+    // Восстанавливаем строго по цепочке шагов и проверяем ветвление,
+    // чтобы не поднять устаревшую/невалидную комбинацию.
+    const path = [];
+    let stepName = "data";
+    let pillarKey = null;
+    for (const entry of saved) {
+      if (!entry || entry.step !== stepName) break;
+      const step = STEPS[stepName];
+      if (!step) break;
+      const choice = step.choices.find((c) => c.key === entry.key);
+      if (!choice) break;
+      if (pillarKey && choice.pillars && !choice.pillars.includes(pillarKey)) break;
+      path.push(choice);
+      if (path.length === 1) pillarKey = choice.pillar;
+      stepName = choice.next;
+      if (!stepName) break;
+    }
+    state.path = path;
+  }
+
   const elProgress = document.getElementById("wizard-progress");
   const elPath = document.getElementById("wizard-path");
   const elQuestion = document.getElementById("wizard-question");
@@ -235,6 +292,7 @@
   }
 
   function render() {
+    savePath();
     elResult.hidden = true;
     elChoices.innerHTML = "";
     elPath.innerHTML = "";
@@ -324,6 +382,12 @@
     verdict.appendChild(a);
     elResult.appendChild(verdict);
 
+    const why = document.createElement("p");
+    why.className = "why";
+    why.textContent =
+      "Потому что вы выбрали: " + state.path.map((c) => c.label).join(" · ");
+    elResult.appendChild(why);
+
     const links = document.createElement("div");
     links.className = "result-links";
     termKeys.slice(0, 6).forEach((key) => {
@@ -368,5 +432,33 @@
   }
 
   const root = document.getElementById("wizard");
-  if (root) render();
+  if (root) {
+    restorePath();
+    render();
+  }
+
+  // Клавиши A–F выбирают соответствующий вариант текущего шага.
+  document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const target = e.target;
+    if (
+      target &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+    const key = e.key ? e.key.toUpperCase() : "";
+    if (!/^[A-F]$/.test(key)) return;
+    const buttons = elChoices.querySelectorAll(".choice-btn");
+    for (const btn of buttons) {
+      const keyEl = btn.querySelector(".choice-key");
+      if (keyEl && keyEl.textContent.trim() === `[${key}]`) {
+        e.preventDefault();
+        btn.click();
+        return;
+      }
+    }
+  });
 })();

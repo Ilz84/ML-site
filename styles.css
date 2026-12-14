@@ -64,6 +64,18 @@ a:hover {
   text-shadow: 0 0 8px #2cff88;
 }
 
+/* Видимый фокус для клавиатурной навигации */
+a:focus-visible,
+button:focus-visible,
+.choice-btn:focus-visible,
+.nav-btn:focus-visible,
+.card-link:focus-visible,
+.term-card:focus-visible {
+  outline: 2px solid #34e784;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px #1dff8633;
+}
+
 .container {
   width: min(1100px, 92vw);
   margin: 0 auto;
@@ -361,6 +373,12 @@ footer {
 
 .wizard-result .verdict {
   color: #b9ffcd;
+  margin: 0 0 12px;
+}
+
+.wizard-result .why {
+  color: #93d8ad;
+  font-size: 0.92rem;
   margin: 0 0 12px;
 }
 
