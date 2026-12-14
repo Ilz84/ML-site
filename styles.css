@@ -470,6 +470,36 @@ footer {
   }
 }
 
+/* ===== Сквозная навигация (site-chrome) ===== */
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.breadcrumbs .sep {
+  opacity: 0.5;
+}
+
+.breadcrumbs .current {
+  color: #d7ffe4;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.site-nav .site-nav-wizard {
+  border-style: dashed;
+}
+
 /* ===== Навигация между столпами на страницах ===== */
 .related-block {
   border: 1px solid #22593e;
