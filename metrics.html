@@ -49,6 +49,23 @@
         <li>Метрика считается на valid/test, но никогда — на train.</li>
       </ul>
 
+      <div class="block calc-block" aria-label="Калькулятор метрик">
+        <h2>Калькулятор метрик</h2>
+        <p class="subtitle">Введите матрицу ошибок и посмотрите, как accuracy обманывает при дисбалансе классов.</p>
+        <div class="calc-grid">
+          <label>TP<input id="calc-tp" type="number" min="0" step="1" value="40" /></label>
+          <label>FP<input id="calc-fp" type="number" min="0" step="1" value="10" /></label>
+          <label>FN<input id="calc-fn" type="number" min="0" step="1" value="5" /></label>
+          <label>TN<input id="calc-tn" type="number" min="0" step="1" value="45" /></label>
+        </div>
+        <ul class="calc-results">
+          <li>Accuracy: <span id="calc-accuracy">—</span></li>
+          <li>Precision: <span id="calc-precision">—</span></li>
+          <li>Recall: <span id="calc-recall">—</span></li>
+          <li>F1: <span id="calc-f1">—</span></li>
+        </ul>
+      </div>
+
       <div class="related-block">
         <h2>Смежные термины</h2>
         <div class="related-links">
@@ -62,5 +79,6 @@
   <script src="matrix-transition.js"></script>
   <script src="site-chrome.js"></script>
   <script src="term-pillar-bridge.js"></script>
+  <script src="metrics-calculator.js"></script>
 </body>
 </html>

@@ -728,3 +728,63 @@ footer {
   margin: 0 0 10px;
   color: #93d8ad;
 }
+
+/* ===== Калькулятор метрик ===== */
+.calc-block {
+  margin-top: 20px;
+}
+
+.calc-block h2 {
+  margin-top: 0;
+}
+
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.calc-block label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #9fffbd;
+  font-size: 0.85rem;
+}
+
+.calc-block input {
+  border: 1px solid #1b5238;
+  border-radius: 8px;
+  background: #08140f;
+  color: #b9ffcd;
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 8px 10px;
+}
+
+.calc-block input:focus-visible {
+  outline: 2px solid #34e784;
+  outline-offset: 2px;
+}
+
+.calc-results {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+}
+
+.calc-results li {
+  border: 1px solid #174d33;
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: #93d8ad;
+}
+
+.calc-results span {
+  color: #d7ffe4;
+  font-weight: 600;
+}
