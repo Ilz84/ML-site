@@ -427,6 +427,125 @@ footer {
   margin: 4px 0;
 }
 
+/* ===== Порядок изучения ===== */
+.learning-path {
+  margin-top: 22px;
+}
+
+.learning-steps {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: grid;
+  gap: 12px;
+}
+
+.learning-step {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  border: 1px solid #174d33;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #07110d, #0a1a13);
+  padding: 14px;
+  transition: 0.25s border-color, 0.25s box-shadow;
+}
+
+.learning-step.done {
+  border-color: #34e784;
+  box-shadow: 0 0 14px #1dff8633;
+}
+
+.learning-step-body {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.learning-num {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #1f6f47;
+  border-radius: 50%;
+  color: #9fffbd;
+  font-size: 0.9rem;
+}
+
+.learning-step.done .learning-num {
+  background: #123d27;
+  color: #d7ffe4;
+  border-color: #34e784;
+}
+
+.learning-step h3 {
+  margin: 0 0 4px;
+  color: #d7ffe4;
+  font-size: 1rem;
+}
+
+.learning-step p {
+  margin: 0 0 8px;
+  color: #93d8ad;
+  font-size: 0.9rem;
+}
+
+.learning-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.learning-toggle {
+  flex: 0 0 auto;
+  cursor: pointer;
+  border: 1px solid #1b5238;
+  border-radius: 8px;
+  background: #08140f;
+  color: #9fffbd;
+  font-family: inherit;
+  font-size: 0.82rem;
+  padding: 8px 10px;
+  white-space: nowrap;
+  transition: 0.25s border-color, 0.25s box-shadow;
+}
+
+.learning-toggle:hover {
+  border-color: #34e784;
+}
+
+.learning-toggle[aria-pressed="true"] {
+  border-color: #34e784;
+  color: #d7ffe4;
+  box-shadow: 0 0 12px #1dff8633;
+}
+
+.learning-reset {
+  margin-top: 6px;
+  cursor: pointer;
+  border: 1px dashed #1f6f47;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.82rem;
+  padding: 7px 10px;
+}
+
+.learning-reset:hover {
+  color: #d7ffe4;
+  border-color: #34e784;
+}
+
+@media (max-width: 860px) {
+  .learning-step {
+    flex-direction: column;
+  }
+}
+
 /* ===== Схема «двигатель ML» на главной ===== */
 .ml-engine {
   margin-top: 22px;

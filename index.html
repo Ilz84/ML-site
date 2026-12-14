@@ -58,6 +58,68 @@
         </svg>
       </section>
 
+      <section class="learning-path" aria-label="Порядок изучения">
+        <h2>Порядок изучения</h2>
+        <p class="subtitle">Не теряйтесь: от основ к практике, шаг за шагом.</p>
+        <ol class="learning-steps">
+          <li class="learning-step">
+            <div class="learning-step-body">
+              <span class="learning-num">1</span>
+              <div>
+                <h3>Основы</h3>
+                <p>Модель, функция потерь, признаки — базовые кирпичи.</p>
+                <div class="learning-links">
+                  <a class="nav-btn" data-transition="matrix" href="model.html">Модель</a>
+                  <a class="nav-btn" data-transition="matrix" href="loss-function.html">Функция потерь</a>
+                  <a class="nav-btn" data-transition="matrix" href="features.html">Признаки</a>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="learning-toggle" data-step="basics" aria-pressed="false">отметить пройденным</button>
+          </li>
+          <li class="learning-step">
+            <div class="learning-step-body">
+              <span class="learning-num">2</span>
+              <div>
+                <h3>Постановка задачи</h3>
+                <p>Алгоритм из трёх шагов подберёт подходящий столп.</p>
+                <div class="learning-links">
+                  <a class="nav-btn" href="#wizard">Пройти алгоритм</a>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="learning-toggle" data-step="wizard" aria-pressed="false">отметить пройденным</button>
+          </li>
+          <li class="learning-step">
+            <div class="learning-step-body">
+              <span class="learning-num">3</span>
+              <div>
+                <h3>Столп</h3>
+                <p>Выберите столп и разберите его пошаговый сценарий.</p>
+                <div class="learning-links">
+                  <a class="nav-btn" href="#pillars">К столпам</a>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="learning-toggle" data-step="pillar" aria-pressed="false">отметить пройденным</button>
+          </li>
+          <li class="learning-step">
+            <div class="learning-step-body">
+              <span class="learning-num">4</span>
+              <div>
+                <h3>Термины</h3>
+                <p>Закрепите понятия через словарь и смежные ссылки.</p>
+                <div class="learning-links">
+                  <a class="nav-btn" href="#glossary">Открыть словарь</a>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="learning-toggle" data-step="terms" aria-pressed="false">отметить пройденным</button>
+          </li>
+        </ol>
+        <button type="button" class="learning-reset">Сбросить прогресс</button>
+      </section>
+
       <section class="wizard" id="wizard" aria-label="Алгоритм постановки задачи ML">
         <div class="wizard-head">
           <h2 class="wizard-title">Алгоритм постановки задачи ML</h2>
@@ -70,7 +132,7 @@
         <div class="wizard-result" id="wizard-result" aria-live="polite" hidden></div>
       </section>
 
-      <section>
+      <section id="pillars">
         <h2>8 столпов машинного обучения</h2>
         <p class="subtitle">Развилка: с любой страницы сайта можно вернуться сюда и уйти в любой столп.</p>
         <div class="grid">
@@ -130,7 +192,7 @@
         </div>
       </section>
 
-      <section>
+      <section id="glossary">
         <h2>Словарь терминов</h2>
         <p class="subtitle">Краткие лэндинги для всех ключевых понятий сайта: значение в двух абзацах и связи со столпами.</p>
         <div class="glossary-search">
@@ -208,6 +270,7 @@
   <script src="matrix-transition.js"></script>
   <script src="site-chrome.js"></script>
   <script src="glossary-search.js"></script>
+  <script src="learning-path.js"></script>
   <script src="wizard.js"></script>
 </body>
 </html>
