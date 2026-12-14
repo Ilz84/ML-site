@@ -669,6 +669,14 @@ footer {
   margin-top: 3px;
 }
 
+.term-card .term-desc {
+  display: block;
+  color: #7bcf9d;
+  font-size: 0.8rem;
+  margin-top: 4px;
+  line-height: 1.3;
+}
+
 @media (max-width: 860px) {
   .terms-grid {
     grid-template-columns: 1fr;
