@@ -427,6 +427,50 @@ footer {
   margin: 4px 0;
 }
 
+/* ===== Схема «двигатель ML» на главной ===== */
+.ml-engine {
+  margin-top: 22px;
+  border: 1px solid #1f6f47;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #0a1712ee, #06100dcc);
+  box-shadow: 0 0 24px #15ff7b22;
+  padding: 18px 22px;
+}
+
+.ml-engine-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin-top: 12px;
+}
+
+.ml-engine-svg .me-box rect {
+  fill: #08140f;
+  stroke: #1f6f47;
+}
+
+.ml-engine-svg .me-box text {
+  fill: #d7ffe4;
+  font-family: inherit;
+  font-size: 17px;
+}
+
+.ml-engine-svg .me-arrow line,
+.ml-engine-svg .me-feedback {
+  stroke: #34e784;
+  stroke-width: 2;
+}
+
+.ml-engine-svg .me-feedback {
+  fill: none;
+}
+
+.ml-engine-svg .me-label {
+  fill: #93d8ad;
+  font-family: inherit;
+  font-size: 14px;
+}
+
 /* ===== Словарь терминов ===== */
 .visually-hidden {
   position: absolute;

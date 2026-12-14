@@ -21,6 +21,43 @@
     </header>
 
     <main>
+      <section class="ml-engine" aria-label="Двигатель машинного обучения">
+        <h2>Двигатель ML: данные → модель → ошибка → подгонка</h2>
+        <p class="subtitle">У этого двигателя не бывает другой конструкции: меняются детали, не архитектура смысла.</p>
+        <svg class="ml-engine-svg" viewBox="0 0 720 220" role="img" aria-labelledby="ml-engine-title ml-engine-desc">
+          <title id="ml-engine-title">Двигатель машинного обучения</title>
+          <desc id="ml-engine-desc">Данные подаются в модель, модель выдаёт предсказание, ошибка сравнивает его с правильным ответом, подгонка уменьшает ошибку и возвращает к модели.</desc>
+          <defs>
+            <marker id="ml-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0L10 5L0 10z" fill="#34e784"></path>
+            </marker>
+          </defs>
+          <g class="me-box">
+            <rect x="10" y="40" width="140" height="72" rx="10"></rect>
+            <text x="80" y="76" text-anchor="middle" dominant-baseline="middle">данные</text>
+          </g>
+          <g class="me-box">
+            <rect x="200" y="40" width="140" height="72" rx="10"></rect>
+            <text x="270" y="76" text-anchor="middle" dominant-baseline="middle">модель</text>
+          </g>
+          <g class="me-box">
+            <rect x="390" y="40" width="140" height="72" rx="10"></rect>
+            <text x="460" y="76" text-anchor="middle" dominant-baseline="middle">ошибка</text>
+          </g>
+          <g class="me-box">
+            <rect x="580" y="40" width="130" height="72" rx="10"></rect>
+            <text x="645" y="76" text-anchor="middle" dominant-baseline="middle">подгонка</text>
+          </g>
+          <g class="me-arrow">
+            <line x1="154" y1="76" x2="196" y2="76" marker-end="url(#ml-arrow)"></line>
+            <line x1="344" y1="76" x2="386" y2="76" marker-end="url(#ml-arrow)"></line>
+            <line x1="534" y1="76" x2="576" y2="76" marker-end="url(#ml-arrow)"></line>
+          </g>
+          <path class="me-feedback" d="M645 112 C645 188, 270 188, 270 118" marker-end="url(#ml-arrow)"></path>
+          <text class="me-label" x="457" y="205" text-anchor="middle">уменьшаем ошибку</text>
+        </svg>
+      </section>
+
       <section class="wizard" id="wizard" aria-label="Алгоритм постановки задачи ML">
         <div class="wizard-head">
           <h2 class="wizard-title">Алгоритм постановки задачи ML</h2>
