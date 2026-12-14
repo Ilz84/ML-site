@@ -96,6 +96,11 @@
       <section>
         <h2>Словарь терминов</h2>
         <p class="subtitle">Краткие лэндинги для всех ключевых понятий сайта: значение в двух абзацах и связи со столпами.</p>
+        <div class="glossary-search">
+          <label class="visually-hidden" for="glossary-filter">Поиск термина</label>
+          <input id="glossary-filter" type="search" placeholder="Поиск термина (RU / EN)…" autocomplete="off" />
+          <p class="glossary-empty" id="glossary-empty" role="status" aria-live="polite" hidden>Ничего не найдено.</p>
+        </div>
         <div class="terms-grid">
           <a class="term-card" data-transition="matrix" href="classification.html">
             <span class="term-en">classification</span>
@@ -165,6 +170,7 @@
   </div>
   <script src="matrix-transition.js"></script>
   <script src="site-chrome.js"></script>
+  <script src="glossary-search.js"></script>
   <script src="wizard.js"></script>
 </body>
 </html>
